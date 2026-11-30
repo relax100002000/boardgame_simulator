@@ -17,12 +17,14 @@ var SCEN = {
     name: '2. 午夜假面 The Midnight Masks', ref: '01120',
     sets: ['arkham', 'chilling_cold', 'nightgaunts', 'pentagram', 'locked_doors'],
     agenda: ['01121a', '01122'], act: ['01123'],
-    map: [['01129', 290, 10], ['01134', 520, 10], ['01130|01131', 750, 10],
-          ['01133', 60, 210], ['01124', 290, 210], ['01125', 520, 210], ['01132', 750, 210],
-          ['01128', 290, 410], ['01126|01127', 520, 410]],
+    // 手冊建議擺放：北區 商業區 東城區／米大 河岸城 墓地／聖瑪麗 南區 你的房子
+    map: [['01134', 200, 10], ['01130|01131', 470, 10], ['01132', 740, 10],
+          ['01129', 200, 210], ['01125', 470, 210], ['01133', 740, 210],
+          ['01128', 200, 410], ['01126|01127', 470, 410], ['01124', 740, 410]],
     start: '01124', extraSet: 'cultists', extraName: '邪教徒牌堆',
     opts: [['houseBurned', '你的房子已燒毀（不放「你的房子」，改從河岸城開始）'], ['ghoulAlive', '食屍鬼祭司仍存活（洗入遭遇牌堆）']],
-    note: '「邪教徒牌堆」= 烏默爾多斯教團遭遇組（場景卡行動抽取）。南區・商業區各隨機放 1 張，另一張移出遊戲。依人數/戰役紀錄的其他準備請照劇本說明手動處理。'
+    acolytes: true,
+    note: '「邪教徒牌堆」= 烏默爾多斯教團遭遇組（場景卡行動抽取）。南區・商業區各隨機放 1 張，另一張移出遊戲。祭司已依人數放置（2 人：南區；3 人：＋商業區；4 人：＋墓地）。'
   },
   tentacles: {
     name: '3. 地底噬魔 The Devourer Below', ref: '01142',
@@ -32,7 +34,8 @@ var SCEN = {
     map: [['01149', 520, 210]], woods: ['01150', '01151', '01152', '01153', '01154', '01155'],
     woodsPos: [[230, 10], [810, 10], [230, 410], [810, 410]],
     start: '01149', aside: ['01156', '01157'],
-    opts: [['ghoulAlive', '食屍鬼祭司仍存活（洗入遭遇牌堆）']],
+    opts: [['cultistsAway', '「逃走的邪教徒」記錄的名字數量', 'num', 6], ['pastMidnight', '已過午夜（開始遊戲時每位調查員隨機棄掉 2 張起手牌）'], ['ghoulAlive', '食屍鬼祭司仍存活（洗入遭遇牌堆）']],
+    elderThing: true,
     note: '主道路＋隨機 4 張阿卡姆密林放入遊戲，其餘 2 張移出遊戲；儀式場所、烏默爾多斯在暫放區。另隨機加入 1 組「代理人」遭遇組。'
   }
 };
@@ -492,6 +495,11 @@ function startGame() {
     S.players.forEach(function (pl, p) {
       (pl.weakAside || []).forEach(function (id) { moveCard(id, pz(p, 'deck'), 'shuffle'); });
       pl.weakAside = []; pl.mullDone = true;
+      if (S.opts && S.opts.pastMidnight) {
+        var hz = Z(pz(p, 'hand')), dis = [];
+        for (var k2 = 0; k2 < 2 && hz.length; k2++) { var rid = hz[Math.floor(Math.random() * hz.length)]; dis.push(info(C(rid)).n); moveCard(rid, pz(p, 'discard')); }
+        log(pname(p) + ' 已過午夜：隨機棄掉起手牌 ' + dis.join('、'));
+      }
       shuffle(Z(pz(p, 'deck')));
     });
     MULL = {};
@@ -540,7 +548,10 @@ function openSetup() {
 function closeSetup() { $('setupModal').style.display = 'none'; }
 function renderSetupOpts() {
   var sc = SCEN[$('suScen').value];
-  $('suOpts').innerHTML = (sc.opts || []).map(function (o) { return '<label><input type="checkbox" id="opt_' + o[0] + '"> ' + o[1] + '</label>'; }).join('<br>');
+  $('suOpts').innerHTML = (sc.opts || []).map(function (o) {
+    if (o[2] === 'num') { var h = ''; for (var i = 0; i <= o[3]; i++) h += '<option>' + i + '</option>'; return '<label>' + o[1] + ' <select id="opt_' + o[0] + '">' + h + '</select></label>'; }
+    return '<label><input type="checkbox" id="opt_' + o[0] + '"> ' + o[1] + '</label>';
+  }).join('<br>');
 }
 function renderSetupPlayers() {
   var n = +$('suN').value, decks = AHDecks.all(), names = Object.keys(decks);
@@ -594,7 +605,7 @@ function doSetup2() {
     pdecks.push({ d: d, name: document.querySelector('#suPlayers [data-k="name' + i + '"]').value.trim(), deckName: code ? '' : dn });
   }
   var opts = {};
-  (sc.opts || []).forEach(function (o) { opts[o[0]] = $('opt_' + o[0]).checked; });
+  (sc.opts || []).forEach(function (o) { opts[o[0]] = o[2] === 'num' ? +$('opt_' + o[0]).value : $('opt_' + o[0]).checked; });
   closeSetup();
   var oldLog = S.log || [];
   if (S.players.length) UNDO.push(JSON.stringify(S));
@@ -639,8 +650,23 @@ function doSetup2() {
   if (opts.ghoulAlive) { newCard('01116', -1, 'enc_deck', 'back'); log('食屍鬼祭司洗入遭遇牌堆'); }
   shuffle(Z('enc_deck'));
   log('遭遇牌堆 ' + Z('enc_deck').length + ' 張（' + sets.map(function (s) { return AH_SETS[s] ? AH_SETS[s].n : s; }).join('、') + '）');
+  // ---- 依人數放置祭司（午夜假面）----
+  if (sc.acolytes) {
+    var where = [["Southside"], ["Southside", "Downtown"], ["Southside", "Downtown", "Graveyard"]][n - 2] || [];
+    where.forEach(function (en) {
+      var lid = Z('map').filter(function (x) { return info(C(x)).e === en; })[0];
+      var aid = Z('enc_deck').filter(function (x) { return C(x).code === '01169'; })[0];
+      if (lid && aid) { moveCard(aid, 'loc:' + lid, null, 'a'); log('祭司生成於「' + info(C(lid)).n + '」'); }
+    });
+  }
   // ---- 混沌袋 ----
   S.bag = BAGS[diff].slice(); S.bagOut = [];
+  if (sc.elderThing) { S.bag.push('elder_thing'); log('混沌袋加入 1 個古神標記（之後的戰役都保留）'); }
+  // ---- 逃走的邪教徒 → 密謀 1a 毀滅 ----
+  if (opts.cultistsAway) {
+    var dm = Math.ceil(opts.cultistsAway / 2), ag = Z('agenda')[0];
+    if (ag) { C(ag).tok.doom = dm; log('逃走的邪教徒 ' + opts.cultistsAway + ' 名：密謀 1a 放置 ' + dm + ' 毀滅'); }
+  }
   // ---- 調查員 ----
   pdecks.forEach(function (pd, p) {
     var d = pd.d, iv = AH.get(d.inv);
@@ -668,7 +694,7 @@ function doSetup2() {
     var ci2 = id && info(C(id)); if (ci2 && ci2.fl) intro.push('<b>' + AH.esc((ci2.t === 'agenda' ? '密謀 ' : '場景 ') + (ci2.stage || 1) + 'a：' + ci2.n) + '</b><br><i>' + AH.fmt(ci2.fl) + '</i>');
   });
   S.story = [];
-  pushStory('劇本開始：' + sc.name, null, null, intro.join('<hr>') || '（尚未輸入這個劇本的前言。按「📖 劇情」→「編輯劇本文字」可以貼上劇本手冊的前言。）');
+  pushStory('劇本開始：' + sc.name, null, null, intro.join('<hr>'));
   S.phase = 'setup'; S.round = 1;
   MULL = {}; SEL = null;
   if (SEAT >= n) SEAT = 0;
@@ -1024,9 +1050,37 @@ document.getElementById('zoomTxtChk').addEventListener('change', function () { l
 // 劇情
 // ======================================================================
 var STORY_SEEN = -1, STORY_IDX = -1;
-var RES_KEYS = [['intro', '前言（劇本開始時顯示）'], ['r0', '無結局（沒有調查員撤退或全員被擊敗）'], ['r1', '結局 1'], ['r2', '結局 2'], ['r3', '結局 3']];
+var RES_KEYS = [['intro', '前言（劇本開始時顯示）'], ['r0', '無結局（所有調查員都撤退或被擊敗）'], ['r1', '結局 1'], ['r2', '結局 2'], ['r3', '結局 3']];
 function storyAll() { try { return JSON.parse(localStorage.getItem('AH_STORY_TEXT') || '{}'); } catch (e) { return {}; } }
-function storyText(scen) { return storyAll()[scen] || {}; }
+// 內建劇情摘要（依戰役手冊內容自行改寫的簡短中文摘要；使用者在「編輯劇本文字」貼上的全文優先）
+var STORY_DEFAULT = {
+  torch: {
+    intro: '1925 年 9 月，阿卡姆。漫長悶熱的夏天接近尾聲，鎮上的人卻越來越暴躁。最近幾週有居民失蹤，屍體後來在樹林裡被發現，像是被野獸啃食過。警方說是野獸所為，你們卻覺得事情沒那麼簡單，於是聚集在隊長家中討論這些怪事。',
+    r0: '你們勉強逃出了房子，客廳裡那位紅髮女子也跟著逃出，並堵住大門。她說只有你們能阻止地底的威脅蔓延到整座城市，要你們跟她走。你們跟著她往河岸城跑去。\n\n【戰役紀錄】你的房子仍在；食屍鬼祭司仍存活。隊長獲得「麗塔·錢德勒」（可加入牌組，不計入牌組張數）。每位調查員獲得經驗＝勝利區卡片的勝利 X 總和＋2。',
+    r1: '你們同意讓紅髮女子放火燒掉房子。火勢迅速蔓延，你們在房子化為灰燼前逃了出來。她說要帶你們去了解地底的威脅，單獨行動必死無疑，合作才有機會。\n\n【戰役紀錄】你的房子已燒毀。隊長獲得「麗塔·錢德勒」（不計入牌組張數），並受到 1 點精神創傷。每位調查員獲得經驗＝勝利 X 總和＋2。',
+    r2: '你們怕她擅自放火，把她趕出了家門，她警告你們犯下大錯。事後你們還是決定聽聽她的說法，但她顯然不太信任你們。\n\n【戰役紀錄】你的房子仍在。隊長獲得 1 經驗。每位調查員獲得經驗＝勝利 X 總和＋2。',
+    r3: '你們想從走廊找出路，但灼熱的屏障依然擋住去路，湧入屋內的食屍鬼將你們團團圍住。\n\n【戰役紀錄】麗塔被迫另尋幫手；你的房子仍在；食屍鬼祭司仍存活。沒有撤退的調查員被殺死（人數不足以繼續戰役時，戰役失敗）。若隊長被殺，另選一位調查員獲得「麗塔·錢德勒」。'
+  },
+  arkham: {
+    intro: '（若戰役紀錄有「麗塔被迫另尋幫手」）紅髮女子慌張地找上門，說她在河岸城附近困住了一批從地底冒出的怪物，但還有更多。\n（否則）在你家發生的那場災難後，紅髮女子向你們說明了一切。\n\n她自稱麗塔·錢德勒：那些怪物叫做食屍鬼，出沒在阿卡姆地底的墓穴與隧道，靠人類屍體為生；城裡有個邪教替牠們提供屍體，崇拜牠們古老的主人。最近牠們存放屍體的巢穴被毀，食屍鬼變得更活躍，教團也正策劃某件將在今晚午夜過後實現的事。教徒平時看起來像普通人，聚會時則戴著動物頭骨面具——在午夜前揭穿越多教徒越好。',
+    r0: '（沒有達成結局：依結局 1 處理）\n\n你們從教徒身上問出了一些關於教團與其計畫的情報，只希望這樣就夠了。\n\n【戰役紀錄】在「審問過的邪教徒」下記錄勝利區中每個獨特的〔邪教徒〕敵人；在「逃走的邪教徒」下記錄仍在邪教徒牌堆或場上的每個獨特敵人（若還在密謀 1，也記下「假面獵手」）。若食屍鬼祭司在勝利區，劃掉「食屍鬼祭司仍存活」。每位調查員獲得經驗＝勝利 X 總和。',
+    r1: '你們從教徒身上問出了一些關於教團與其計畫的情報，只希望這樣就夠了。\n\n【戰役紀錄】在「審問過的邪教徒」下記錄勝利區中每個獨特的〔邪教徒〕敵人；在「逃走的邪教徒」下記錄仍在邪教徒牌堆或場上的每個獨特敵人（若還在密謀 1，也記下「假面獵手」）。若食屍鬼祭司在勝利區，劃掉「食屍鬼祭司仍存活」。每位調查員獲得經驗＝勝利 X 總和。',
+    r2: '午夜鐘聲響起，時間到了，教團的儀式即將開始。你們只能帶著目前掌握的情報離開。\n\n【戰役紀錄】記錄「審問過的邪教徒」與「逃走的邪教徒」（同結局 1，但不加記假面獵手）；記錄「已過午夜」。若食屍鬼祭司在勝利區，劃掉「食屍鬼祭司仍存活」。每位調查員獲得經驗＝勝利 X 總和。'
+  },
+  tentacles: {
+    intro: '你們徹夜追查並審問教徒，得知他們崇拜一個名叫烏默爾多斯的異界存在。你們也證實了麗塔的說法——但還發現，當初闖入巢穴、引發今晚一切的正是麗塔本人。她似乎只說了足以把你們拉進來的部分，卻也確實在保護阿卡姆。\n\n教徒的日記記載，今晚將在阿卡姆南方的樹林深處舉行儀式，一旦完成就會開啟通道，讓他們的主人降臨。麗塔警告，若不阻止，烏默爾多斯的復仇將吞沒一切。你們動身前往樹林……',
+    r0: '麗塔在恐懼中逃走了。烏默爾多斯的觸鬚蔓延整座城市四處搜尋她，從此潛伏在阿卡姆的每個陰暗角落。\n\n【戰役紀錄】阿卡姆屈服於烏默爾多斯可怕的復仇。所有存活的調查員被殺死，調查員失敗。',
+    r1: '你們阻止了教團召喚他們的主人。阿卡姆至少暫時安全了，你們也抓到不少教徒，但幾乎沒有鎮民相信你們的遭遇。\n\n【戰役紀錄】召喚烏默爾多斯的儀式被破壞。每位調查員受到 2 點精神創傷。每位調查員獲得經驗＝勝利 X 總和＋5。調查員獲勝！',
+    r2: '你們硬是重創了烏默爾多斯，把牠逼回原本的次元，附近的食屍鬼也逃回地底。陰謀雖被阻止，你們的身心也付出了代價，並對這世界更深處的恐怖感到渺小。\n\n【戰役紀錄】調查員擊退了烏默爾多斯。每位調查員受到 2 點身體創傷與 2 點精神創傷。每位調查員獲得經驗＝勝利 X 總和＋10。調查員獲勝！',
+    r3: '你們把麗塔推向那團怪物作為獻祭。教徒宣稱烏默爾多斯只取有罪者與死者，於是放過了你們——但這份罪惡感將永遠糾纏著你們。\n\n【戰役紀錄】調查員將麗塔·錢德勒獻給了烏默爾多斯。每位調查員受到 2 點身體創傷與 2 點精神創傷，並從收藏中隨機加入一張〔瘋狂〕弱點到牌組。每位調查員獲得經驗＝勝利 X 總和。調查員存活了下來。'
+  }
+};
+function storyText(scen) {
+  var d = STORY_DEFAULT[scen] || {}, u = storyAll()[scen] || {}, o = {};
+  Object.keys(d).forEach(function (k) { o[k] = d[k]; });
+  Object.keys(u).forEach(function (k) { if (u[k]) o[k] = u[k]; });
+  return o;
+}
 function pushStory(title, fl, tx, html) {
   if (!S.story) S.story = [];
   var h = html || '';
@@ -1058,8 +1112,8 @@ function renderStory() {
   $('storyTitle').textContent = e ? e.t : '劇情';
   $('storyBody').innerHTML = e ? e.h : '<span style="color:#aaa">還沒有劇情。準備遊戲、推進密謀/場景時會記錄在這裡。</span>';
   var st = storyText(S.scen);
-  $('storyRes').innerHTML = S.scen ? '結局：' + RES_KEYS.slice(1).map(function (k) {
-    return '<button onclick="showResolution(\'' + k[0] + '\')"' + (st[k[0]] ? '' : ' title="尚未輸入文字"') + '>' + k[1].replace(/（.*）/, '') + '</button>';
+  $('storyRes').innerHTML = S.scen ? '結局：' + RES_KEYS.slice(1).filter(function (k) { return st[k[0]]; }).map(function (k) {
+    return '<button onclick="showResolution(\'' + k[0] + '\')">' + k[1].replace(/（.*）/, '') + '</button>';
   }).join('') : '';
 }
 function showResolution(k) {
@@ -1074,9 +1128,9 @@ function openStoryEdit() {
   $('storyEdit').style.display = 'block';
 }
 function fillStoryEdit() {
-  var st = storyText($('seScen').value);
+  var sc = $('seScen').value, st = storyAll()[sc] || {}, df = STORY_DEFAULT[sc] || {};
   $('seFields').innerHTML = RES_KEYS.map(function (k) {
-    return '<div style="margin:6px 0"><b>' + k[1] + '</b><br><textarea data-k="' + k[0] + '" style="width:100%;height:' + (k[0] === 'intro' ? 140 : 80) + 'px">' + AH.esc(st[k[0]] || '') + '</textarea></div>';
+    return '<div style="margin:6px 0"><b>' + k[1] + '</b>' + (df[k[0]] ? ' <small style="color:#aaa">（空白＝使用內建摘要，灰字為摘要內容）</small>' : '') + '<br><textarea data-k="' + k[0] + '" placeholder="' + AH.esc(df[k[0]] || '') + '" style="width:100%;height:' + (k[0] === 'intro' ? 140 : 80) + 'px">' + AH.esc(st[k[0]] || '') + '</textarea></div>';
   }).join('');
 }
 function saveStoryEdit() {
