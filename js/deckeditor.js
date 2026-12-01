@@ -211,7 +211,9 @@ function refreshList() {
   var all = AHDecks.all(), sel = $('deckList'), cur = sel.value;
   sel.innerHTML = '<option value="">--Select Deck--</option>' + Object.keys(all).map(function (k) {
     return '<option value="' + AH.esc(k) + '">' + AH.esc(k) + '</option>';
-  }).join('');
+  }).join('') + '<optgroup label="規則書起始牌組">' + AH_PRESETS.map(function (pr, i) {
+    return '<option value="preset:' + i + '">' + AH.esc(pr.name) + '</option>';
+  }).join('') + '</optgroup>';
   sel.value = cur;
 }
 function saveDeck() {
@@ -225,11 +227,12 @@ function saveDeck() {
 }
 function loadDeck(name) {
   if (!name) return;
-  var d = AHDecks.all()[name]; if (!d) return;
-  deck = JSON.parse(JSON.stringify(d)); $('deckName').value = name; render(); search();
+  var pm = /^preset:(\d+)$/.exec(name), d = pm ? AH_PRESETS[+pm[1]].deck : AHDecks.all()[name]; if (!d) return;
+  deck = JSON.parse(JSON.stringify(d)); $('deckName').value = pm ? AH_PRESETS[+pm[1]].name : name; render(); search();
 }
 function deleteDeck() {
   var name = $('deckList').value; if (!name) return;
+  if (/^preset:/.test(name)) { flash('規則書起始牌組不能刪除'); return; }
   if (!confirm('刪除「' + name + '」？')) return;
   var all = AHDecks.all(); delete all[name]; AHDecks.save(all); refreshList();
 }

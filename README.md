@@ -7,6 +7,7 @@
 
 ### 組牌器 index.html
 - 上方點調查員圖片選擇調查員；專屬卡（簽名卡、專屬弱點）自動加入
+- Deck List 的「規則書起始牌組」可直接載入 5 位調查員在規則書中的起始牌組（含指定的基礎弱點）；修改後按 Save 會存成自己的牌組
 - 右側點卡＝加入、右鍵＝移除；牌組清單點一下＝減 1、右鍵＝加 1
 - 「＋隨機基礎弱點」從 Revised Core 的基礎弱點中隨機加入 1 張
 - 構築規則檢查：牌組張數（不含專屬卡・弱點）、陣營/等級（依調查員卡背的構築選項）、同名卡上限（依卡名，不分等級）、需 1 張基礎弱點 — 違規只標示不阻擋
@@ -32,6 +33,9 @@
 - 更新資料：`python tools/build_card_data.py`（從 GitHub 下載並產生 `js/card_data.js`）
 
 ## Release note
+20261201 v1.01
+1. 新增規則書（Revised Core Set Learn to Play）的 5 副調查員起始牌組：組牌器 Deck List 與模擬器準備畫面的牌組選單都能直接選（模擬器預設 P1 羅蘭、P2 黛西）
+
 20261130 v1.00
 1. First release.
 2. 組牌器：Revised Core Set 玩家卡 116 種（中文卡名・能力・風味文字，ArkhamDB 外連卡圖）、依調查員構築規則檢查、隨機基礎弱點、Deck Code、ArkhamDB 牌組匯入（decklist／公開分享的 deck 網址）

@@ -565,14 +565,14 @@ function renderSetupPlayers() {
       ' 牌組 <select data-k="deck' + i + '"><option value="">（使用下方 Deck Code）</option>' + names.map(function (nm) {
         var iv = AH.get(decks[nm].inv);
         return '<option value="' + AH.esc(nm) + '">' + AH.esc(nm) + (iv ? '｜' + AH.esc(iv.n) : '') + '</option>';
-      }).join('') + '</select>' +
+      }).join('') + '<optgroup label="規則書起始牌組">' + AH_PRESETS.map(function (pr, k) { return '<option value="preset:' + k + '">' + AH.esc(pr.name) + '</option>'; }).join('') + '</optgroup></select>' +
       '<br><input data-k="code' + i + '" size="70" placeholder="Deck Code（inv:01501;…）或 ArkhamDB 牌組網址" value="' + AH.esc(old['code' + i] || '') + '"></div>';
   }
   $('suPlayers').innerHTML = h;
   for (var j = 0; j < n; j++) {
     var sel = document.querySelector('#suPlayers [data-k="deck' + j + '"]');
-    var want = old['deck' + j] != null ? old['deck' + j] : (S.players[j] && S.players[j].deckName) || names[j] || '';
-    if (names.indexOf(want) >= 0 || want === '') sel.value = want;
+    var want = old['deck' + j] != null ? old['deck' + j] : (S.players[j] && S.players[j].deckName) || names[j] || ('preset:' + Math.min(j, AH_PRESETS.length - 1));
+    if (names.indexOf(want) >= 0 || want === '' || /^preset:\d+$/.test(want)) sel.value = want;
   }
 }
 function doSetup() {
@@ -598,7 +598,8 @@ function doSetup2() {
   for (var i = 0; i < n; i++) {
     var dn = document.querySelector('#suPlayers [data-k="deck' + i + '"]').value;
     var code = document.querySelector('#suPlayers [data-k="code' + i + '"]').value.trim();
-    var d = code ? AHDecks.fromCode(code) : decks[dn];
+    var pm = /^preset:(\d+)$/.exec(dn);
+    var d = code ? AHDecks.fromCode(code) : pm ? JSON.parse(JSON.stringify(AH_PRESETS[+pm[1]].deck)) : decks[dn];
     if (!d || !AH.get(d.inv)) { alert('P' + (i + 1) + ' 沒有有效的牌組（請在牌組編輯器存檔，或貼上 Deck Code）'); return; }
     var used = pdecks.some(function (x) { return info({ code: x.d.inv }).e === AH.get(d.inv).e; });
     if (used) { alert('同一位調查員不能重複使用'); return; }
