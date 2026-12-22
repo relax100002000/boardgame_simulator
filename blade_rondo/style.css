@@ -128,7 +128,15 @@ input { background:#0a0e18; color:var(--text); border:1px solid #3a4567; padding
 .overlay-box h2 { color: var(--accent); margin-bottom: 16px; }
 .choice-row { display:flex; gap: 8px; justify-content:center; margin-top: 12px; flex-wrap:wrap; }
 
-.tooltip { position:fixed; background:#000c; border:1px solid #555; padding: 8px 10px; border-radius:6px; max-width: 240px; pointer-events:none; z-index: 100; font-size: 12px; line-height: 1.4; }
+.tooltip { position:fixed; background:#000c; border:1px solid #555; padding: 8px 10px; border-radius:6px; max-width: 260px; pointer-events:none; z-index: 100; font-size: 12px; line-height: 1.4; }
+.tooltip .tip-img { display:block; width:100%; margin-top:6px; border-radius:6px; }
+
+/* 卡圖：img/<卡號>.(webp|png|jpg) 存在時以圖片取代文字卡 */
+.gcard .card-img { display:none; }
+.gcard.has-img { padding:0; min-height:0; overflow:hidden; background:#0b0f1a; }
+.gcard.has-img > .top, .gcard.has-img > .typeline, .gcard.has-img > .desc, .gcard.has-img > .restrict { display:none; }
+.gcard.has-img .card-img { display:block; width:100%; aspect-ratio: 63 / 88; object-fit: cover; }
+.gcard .count-badge { position:absolute; top:6px; left:6px; background:#b94646; color:#fff; padding:0 5px; border-radius:3px; font-size:11px; font-weight:bold; z-index:2; }
 
 @media (max-width: 900px) {
   #game { grid-template-columns: 1fr; height: auto; }

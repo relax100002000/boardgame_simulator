@@ -183,7 +183,7 @@
         if (activeFilter !== 'all' && !c.types.includes(activeFilter)) continue;
         const cnt = deckPick.filter(x => x === c.id).length;
         const el = renderCardEl(c, { selected: cnt > 0, onClick: () => toggleDeckPick(c.id) });
-        if (cnt > 1) { const b = document.createElement('span'); b.className = 'restrict'; b.style.left = '4px'; b.style.right = 'auto'; b.textContent = '×2'; el.appendChild(b); }
+        if (cnt > 1) { const b = document.createElement('span'); b.className = 'count-badge'; b.textContent = '×2'; el.appendChild(b); }
         grid.appendChild(el);
       }
       sec.appendChild(grid); pool.appendChild(sec);
@@ -220,6 +220,36 @@
     renderPool();
   });
 
+  // ============ Card images ============
+  // 卡圖放在 img/ 資料夾，檔名＝卡號，例如 img/No.01.png、img/No.100.webp、img/BC.1.jpg
+  // 依序嘗試以下副檔名；找不到圖就顯示原本的文字卡
+  const IMG_DIR = 'img/';
+  const IMG_EXTS = ['webp', 'png', 'jpg', 'jpeg'];
+  let imgPrefExt = null;
+  const imgCache = {};   // id → { url } 已找到；false 已確認沒有；undefined 尚未嘗試
+  function attachCardImage(el, id, big) {
+    const hit = imgCache[id];
+    if (hit === false) return;
+    const img = document.createElement('img');
+    img.className = big ? 'tip-img' : 'card-img';
+    img.alt = id; img.decoding = 'async';
+    // 先試上一次成功的副檔名，減少不必要的請求
+    const exts = imgPrefExt ? [imgPrefExt, ...IMG_EXTS.filter(x => x !== imgPrefExt)] : IMG_EXTS;
+    let k = 0;
+    const tryNext = () => {
+      if (k >= exts.length) { imgCache[id] = false; img.remove(); return; }
+      img.src = IMG_DIR + id + '.' + exts[k++];
+    };
+    img.onload = () => {
+      imgCache[id] = { url: img.src };
+      imgPrefExt = img.src.split('.').pop();
+      if (!big) el.classList.add('has-img');
+    };
+    img.onerror = () => { if (hit) { imgCache[id] = undefined; img.remove(); } else tryNext(); };
+    if (hit) { img.src = hit.url; if (!big) el.classList.add('has-img'); } else tryNext();
+    el.appendChild(img);
+  }
+
   // ============ Card rendering ============
   function typeColor(types) { for (const t of ['attack','magic','aid','stone','special','breath']) if (types.includes(t)) return t; return 'attack'; }
   function renderCardEl(c, opt = {}) {
@@ -233,6 +263,7 @@
       <div class="typeline t-${t}">${c.descsp || typeLabel(t)}</div>
       <div class="desc">${(c.desc || '').replace(/\n/g, '<br>')}</div>
     `;
+    attachCardImage(el, c.id);
     if (opt.onClick) el.onclick = opt.onClick;
     el.onmouseenter = (e) => showTip(e, c);
     el.onmouseleave = () => $('cardTooltip').classList.add('hidden');
@@ -242,9 +273,13 @@
   function showTip(e, c) {
     const t = $('cardTooltip');
     t.innerHTML = `<b>${c.namecn}</b> <small>(${c.cost})</small><br><i>${c.descsp || ''}</i><br>${c.desc || ''}`;
+    if (imgCache[c.id]) attachCardImage(t, c.id, true);   // 已有卡圖：提示框顯示放大圖＋中文效果
     t.classList.remove('hidden');
-    const r = e.target.getBoundingClientRect();
-    t.style.left = (r.right + 8) + 'px'; t.style.top = r.top + 'px';
+    const r = e.currentTarget.getBoundingClientRect();
+    const w = t.offsetWidth || 260, h = t.offsetHeight || 200;
+    let left = r.right + 8; if (left + w > window.innerWidth - 8) left = Math.max(8, r.left - w - 8);
+    let top = r.top; if (top + h > window.innerHeight - 8) top = Math.max(8, window.innerHeight - h - 8);
+    t.style.left = left + 'px'; t.style.top = top + 'px';
   }
 
   // ============ Render ============
