@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta name="referrer" content="no-referrer">
+<title>詭鎮奇談 卡牌版 Deck Builder (Revised Core)</title>
+<script>
+(function(){ var v='?v='+Date.now();
+  document.write('<script src="js/card_data.js'+v+'"><\/script>');
+  document.write('<script src="js/common.js'+v+'"><\/script>'); })();
+</script>
+<script>document.write('<link rel="stylesheet" href="js/ah.css?v='+Date.now()+'">');</script>
+<style>
+body { margin: 0; padding: 8px 12px; font-family: sans-serif; font-size: 15px; background: #f4f1ea; color: #222; }
+button { cursor: pointer; border: 1px solid #888; border-radius: 8px; background: #fff; padding: 6px 12px; font-size: 14px; margin: 2px; }
+button:hover { background: #eee; }
+button.small { padding: 2px 8px; font-size: 13px; border-radius: 6px; }
+select, input[type=text] { font-size: 14px; padding: 3px; }
+#top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+#top h1 { font-size: 20px; margin: 0 12px 0 0; }
+#main { display: flex; gap: 14px; align-items: flex-start; }
+#left { width: 760px; flex: none; }
+#right { flex: 1; min-width: 520px; }
+.box { background: #fff; border: 1px solid #ccc; border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; }
+.box h3 { margin: 0 0 6px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.cnt { font-weight: normal; color: #666; }
+.cnt.ok { color: #2e7d32; } .cnt.ng { color: #c62828; }
+#invPick { display: flex; gap: 6px; flex-wrap: wrap; }
+#invPick img { height: 86px; border-radius: 6px; cursor: pointer; border: 3px solid transparent; }
+#invPick img.sel { border-color: #e6a100; }
+.dgroup { margin-bottom: 6px; }
+.dgroup b { font-size: 14px; }
+.drow { display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 4px; cursor: pointer; font-size: 14px; }
+.drow:hover { background: #f3ead6; }
+.drow .q { width: 24px; text-align: right; font-weight: bold; }
+.drow .fc { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.drow .lv { color: #8a6d00; font-size: 12px; }
+.drow .bad { color: #c62828; font-size: 12px; }
+.drow .sig { color: #6a1b9a; font-size: 12px; }
+.cols { display: flex; gap: 16px; } .cols > div { flex: 1; }
+#filters label { margin-right: 8px; white-space: nowrap; cursor: pointer; }
+#filters .row { margin: 4px 0; }
+#results { display: flex; flex-wrap: wrap; gap: 6px; }
+.rc { position: relative; width: 112px; cursor: pointer; }
+.rc img { width: 112px; border-radius: 6px; display: block; }
+.rc .qb { position: absolute; right: 4px; bottom: 4px; background: #e6a100; color: #000; font-weight: bold; border-radius: 10px; padding: 0 7px; font-size: 13px; }
+.rc.illegal img { opacity: .4; }
+.rc .nm { font-size: 11px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#preview { position: fixed; z-index: 50; background: #fff; border: 2px solid #555; border-radius: 10px; padding: 8px; display: none; width: 640px; box-shadow: 0 4px 16px rgba(0,0,0,.4); pointer-events: none; }
+#preview .pv { display: flex; gap: 8px; }
+#preview img { width: 250px; border-radius: 8px; align-self: flex-start; }
+#preview img.h { width: 330px; }
+#preview .info { flex: 1; font-size: 13px; line-height: 1.45; }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; z-index: 100; }
+.modal > div { background: #fff; margin: 60px auto; width: 640px; border-radius: 14px; padding: 18px; max-height: calc(100% - 160px); overflow: auto; }
+.modal textarea { width: 100%; height: 220px; font-size: 13px; box-sizing: border-box; }
+#stats { font-size: 13px; color: #555; }
+body.dark-mode { background: #1b1b1b; color: #e6e6e6; }
+body.dark-mode .box, body.dark-mode .modal > div, body.dark-mode #preview { background: #262626; border-color: #555; color: #e6e6e6; }
+body.dark-mode button { background: #2f2f2f; color: #e6e6e6; border-color: #555; }
+body.dark-mode select, body.dark-mode input, body.dark-mode textarea { background: #2a2a2a; color: #e6e6e6; border: 1px solid #555; }
+body.dark-mode .drow:hover { background: #3a3326; }
+</style>
+</head>
+<body>
+<script>try{ if(localStorage.getItem('ah_dark_mode')==='1') document.body.classList.add('dark-mode'); }catch(e){}</script>
+<div id="top">
+  <h1>詭鎮奇談 卡牌版 Deck Builder <small style="font-size:13px;color:#888">Revised Core Set</small></h1>
+  <button class="small" onclick="toggleDark()">🌙 Dark</button>
+  Deck List <select id="deckList" onchange="loadDeck(this.value)"><option value="">--Select Deck--</option></select>
+  <button class="small" onclick="deleteDeck()">Delete</button>
+  &emsp;牌組名稱 <input type="text" id="deckName" size="22" value="New Deck">
+  <button class="small" onclick="saveDeck()">💾 Save</button>
+  <button class="small" onclick="newDeck()">New</button>
+  <button class="small" onclick="openCode()">Deck Code</button>
+  <button class="small" onclick="openAdb()">ArkhamDB 匯入</button>
+  <button class="small" onclick="location.href='simulator.html'">▶ 模擬器</button>
+</div>
+<div id="main">
+  <div id="left">
+    <div class="box">
+      <h3>調查員 <span class="cnt" id="invName"></span></h3>
+      <div id="invPick"></div>
+      <div id="invRule" style="font-size:13px;margin-top:6px;line-height:1.5"></div>
+    </div>
+    <div class="box">
+      <h3>牌組 <span class="cnt" id="deckCount">0 / 30</span>
+        <button class="small" onclick="addRandomWeakness()">＋隨機基礎弱點</button>
+        <button class="small" onclick="clearDeck()">Clear</button>
+        <span id="stats"></span></h3>
+      <div class="cols"><div id="colA"></div><div id="colB"></div></div>
+      <div id="problems" style="color:#c62828;font-size:13px;margin-top:6px"></div>
+    </div>
+    <div style="font-size:12px;color:#888">卡片資料・卡圖：<a href="https://zh.arkhamdb.com/" target="_blank">ArkhamDB</a>（中文翻譯取自 ArkhamDB 繁中資料）。點牌組中的卡＝減 1 張，右鍵＝加 1 張。</div>
+  </div>
+  <div id="right">
+    <div class="box" id="filters">
+      <div class="row">陣營
+        <label><input type="checkbox" class="ff" value="guardian" checked>守衛者</label>
+        <label><input type="checkbox" class="ff" value="seeker" checked>探求者</label>
+        <label><input type="checkbox" class="ff" value="rogue" checked>流浪者</label>
+        <label><input type="checkbox" class="ff" value="mystic" checked>潛修者</label>
+        <label><input type="checkbox" class="ff" value="survivor" checked>求生者</label>
+        <label><input type="checkbox" class="ff" value="neutral" checked>中立</label>
+      </div>
+      <div class="row">種類
+        <label><input type="checkbox" class="ft" value="asset" checked>支援</label>
+        <label><input type="checkbox" class="ft" value="event" checked>事件</label>
+        <label><input type="checkbox" class="ft" value="skill" checked>技能</label>
+        <label><input type="checkbox" class="ft" value="weak" checked>弱點</label>
+        <label><input type="checkbox" class="ft" value="investigator">調查員</label>
+      </div>
+      <div class="row">等級
+        <label><input type="checkbox" class="fl" value="0" checked>0</label>
+        <label><input type="checkbox" class="fl" value="1" checked>1</label>
+        <label><input type="checkbox" class="fl" value="2" checked>2</label>
+        <label><input type="checkbox" class="fl" value="3" checked>3</label>
+        <label><input type="checkbox" class="fl" value="4" checked>4</label>
+        <label><input type="checkbox" class="fl" value="5" checked>5</label>
+        &emsp;<label><input type="checkbox" id="onlyLegal" checked>只顯示目前調查員可用的卡</label>
+      </div>
+      <div class="row">關鍵字 <input type="text" id="kw" size="40" placeholder="卡名 / 英文名 / 能力 / 特性 / 卡號（空白 = AND）">
+        Sort <select id="sort"><option value="0">卡號順</option><option value="1">陣營→費用</option><option value="2">種類→費用</option><option value="3">等級→費用</option></select>
+        <span id="total" style="color:#666"></span></div>
+    </div>
+    <div id="results"></div>
+  </div>
+</div>
+<div id="preview"><div class="pv"><img id="pvImg"><div class="info" id="pvInfo"></div></div></div>
+<div class="modal" id="codeModal" onclick="if(event.target===this)this.style.display='none'">
+  <div>
+    <b>Deck Code</b>（格式：<code>inv:01501;01516x2;…</code>；也可貼上「2x 01516」每行一張，原版核心 01xxx 卡號會自動換成 Revised Core 卡號）
+    <textarea id="codeText"></textarea>
+    <div style="margin-top:8px">
+      <button onclick="copyCode()">Copy</button>
+      <button onclick="loadCode()">Load code</button>
+      <button onclick="downloadCode()">Download</button>
+      <button onclick="document.getElementById('codeModal').style.display='none'">Close</button>
+      <span id="codeMsg" style="margin-left:8px;color:#2e7d32"></span>
+    </div>
+  </div>
+</div>
+<div class="modal" id="adbModal" onclick="if(event.target===this)this.style.display='none'">
+  <div>
+    <b>從 ArkhamDB 匯入牌組</b>
+    <div style="font-size:13px;margin:6px 0;line-height:1.6">貼上牌組網址：<br>
+      ・已發表的牌組 <code>https://arkhamdb.com/decklist/view/12345/…</code>（或只輸入編號 12345）<br>
+      ・自己的牌組 <code>https://arkhamdb.com/deck/view/1234567</code>（需在 ArkhamDB 牌組設定勾選公開分享）<br>
+      原版核心與其他擴充中、Revised Core 有重印的卡會自動換成 Revised Core 卡號；Revised Core 沒有的卡會列出但不加入。</div>
+    <input type="text" id="adbUrl" style="width:100%" placeholder="https://arkhamdb.com/decklist/view/…">
+    <div style="margin-top:8px"><button onclick="importAdb()">匯入</button>
+      <button onclick="document.getElementById('adbModal').style.display='none'">Close</button></div>
+    <div id="adbMsg" style="margin-top:8px;font-size:13px;line-height:1.6"></div>
+  </div>
+</div>
+<script>document.write('<script src="js/deckeditor.js?v='+Date.now()+'"><\/script>');</script>
+</body>
+</html>

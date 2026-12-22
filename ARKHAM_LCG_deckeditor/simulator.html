@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta name="referrer" content="no-referrer">
+<title>詭鎮奇談 卡牌版 模擬器 (Revised Core)</title>
+<script>
+(function(){ var v='?v='+Date.now();
+  document.write('<script src="js/card_data.js'+v+'"><\/script>');
+  document.write('<script src="js/common.js'+v+'"><\/script>');
+  document.write('<link rel="stylesheet" href="js/ah.css'+v+'">'); })();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root { --cw: 64px; --ch: 90px; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: sans-serif; font-size: 14px; background: #2b2822; color: #eee; user-select: none; }
+button { cursor: pointer; border: 1px solid #777; border-radius: 6px; background: #3b372f; color: #eee; padding: 4px 10px; font-size: 13px; margin: 1px; }
+button:hover { background: #4b463b; }
+button.pri { background: #8a5a12; border-color: #c98a2a; }
+button.pri:hover { background: #a36c18; }
+button:disabled { opacity: .45; cursor: default; }
+select, input { font-size: 13px; background: #1f1d19; color: #eee; border: 1px solid #666; border-radius: 4px; padding: 2px 4px; }
+#top { display: flex; align-items: center; gap: 6px; padding: 6px 10px; background: #1c1a16; border-bottom: 1px solid #555; flex-wrap: wrap; }
+#top h1 { font-size: 17px; margin: 0 10px 0 0; color: #e8c37a; }
+#top .sep { width: 1px; height: 22px; background: #555; margin: 0 4px; }
+#netStat { font-size: 12px; color: #aaa; }
+#wrap { display: grid; grid-template-columns: minmax(900px, 1fr) 380px; gap: 8px; padding: 8px; }
+#mainCol { min-width: 0; }
+#sideCol { display: flex; flex-direction: column; gap: 8px; }
+.panel { background: #35312a; border: 1px solid #5a5446; border-radius: 8px; padding: 6px 8px; }
+.panel h4 { margin: 0 0 4px; font-size: 13px; color: #e8c37a; display: flex; align-items: center; gap: 6px; }
+
+/* ---------- piles / zones ---------- */
+#scenRow { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.pile { background: #3a362e; border: 1px dashed #6d6555; border-radius: 6px; padding: 3px; min-width: 76px; text-align: center; position: relative; }
+.pile.wide { min-width: 106px; }
+.pile .lbl { font-size: 11px; color: #cdbb94; white-space: nowrap; }
+.pile .num { position: absolute; right: 2px; top: 1px; font-size: 11px; background: #000a; padding: 0 4px; border-radius: 6px; }
+.pile .slot { min-height: calc(var(--ch) + 2px); display: flex; justify-content: center; align-items: center; }
+.zone.over, .loc.over, #map.over { outline: 2px solid #ffd54f; outline-offset: -2px; }
+.zone.over-foreign { outline-color: #ff9800; }
+
+/* ---------- cards ---------- */
+.card { width: var(--cw); height: var(--ch); border-radius: 5px; position: relative; flex: none; cursor: grab; background: #222; box-shadow: 0 1px 3px #000a; transition: transform .12s; }
+.card.h { width: var(--ch); height: var(--cw); }
+.card img { width: 100%; height: 100%; border-radius: 5px; display: block; pointer-events: none; }
+.card.exh { transform: rotate(90deg); margin: 0 calc((var(--ch) - var(--cw)) / 2); }
+.card.h.exh { transform: rotate(90deg); margin: calc((var(--ch) - var(--cw)) / 2) 0; }
+.card.sel { outline: 3px solid #ffd54f; outline-offset: 1px; }
+.card.mull { outline: 3px solid #ff5252; outline-offset: 1px; }
+.card.newc { box-shadow: 0 0 0 3px #4fc3f7; }
+.card .txt { position: absolute; inset: 0; border-radius: 5px; padding: 3px; font-size: 10px; line-height: 1.2; overflow: hidden; background: #e9e1cc; color: #222; border: 2px solid #777; }
+.card .txt b { font-size: 10px; }
+.back { position: absolute; inset: 0; border-radius: 5px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 11px; font-weight: bold; }
+.back.pb { background: radial-gradient(circle, #6b4a2a 0%, #3a2414 70%); color: #e8c37a; border: 2px solid #1a0f06; }
+.back.eb { background: radial-gradient(circle, #2f5a52 0%, #142c28 75%); color: #b9e6d6; border: 2px solid #0b1816; }
+.toks { position: absolute; left: 1px; bottom: 1px; display: flex; flex-wrap: wrap; gap: 1px; max-width: 100%; pointer-events: none; }
+.tk { min-width: 17px; height: 17px; line-height: 15px; border-radius: 9px; font-size: 11px; font-weight: bold; text-align: center; border: 1px solid #000; padding: 0 3px; color: #fff; }
+.tk.dmg { background: #c62828; } .tk.hor { background: #1565c0; } .tk.clue { background: #26a69a; } .tk.doom { background: #6a1b9a; }
+.tk.res { background: #f9a825; color: #000; } .tk.use { background: #8d6e63; }
+.ownerDot { position: absolute; right: 2px; top: 2px; width: 9px; height: 9px; border-radius: 50%; border: 1px solid #000; }
+
+/* ---------- map ---------- */
+#mapWrap { position: relative; }
+#map { position: relative; height: 620px; background: #1f2a24 radial-gradient(ellipse at center, #2c3b31 0%, #18201b 80%); border: 1px solid #5a5446; border-radius: 8px; overflow: auto; }
+#mapInner { position: relative; width: 1400px; height: 820px; }
+.loc { position: absolute; padding: 2px; border-radius: 8px; }
+.loc > .card { --cw: 92px; --ch: 128px; }
+.loc .atts { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 3px; width: 200px; }
+.loc .atts .card { --cw: 46px; --ch: 64px; }
+.pawns { position: absolute; left: 96px; top: 2px; display: flex; flex-direction: column; gap: 3px; }
+.pawn { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #000; font-size: 12px; font-weight: bold; color: #fff; display: flex; align-items: center; justify-content: center; cursor: grab; box-shadow: 0 1px 4px #000; text-shadow: 0 0 2px #000; }
+#mapHint { position: absolute; left: 10px; top: 8px; color: #8aa594; font-size: 12px; pointer-events: none; }
+
+/* ---------- player boards ---------- */
+.board { display: grid; grid-template-columns: 196px 1fr 230px 84px 84px; grid-template-rows: auto auto; gap: 5px; margin-top: 8px; padding: 6px; border-radius: 8px; background: #312d26; border: 2px solid #555; }
+.board .invcol { grid-row: 1 / span 2; }
+.board .z { background: #3a362e; border: 1px dashed #6d6555; border-radius: 6px; padding: 3px; min-height: calc(var(--ch) + 24px); }
+.board .z .lbl { font-size: 11px; color: #cdbb94; }
+.board .z .row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-height: var(--ch); }
+.board .invcol { grid-column: 1; }
+.board .playz { grid-column: 2; grid-row: 1; } .board .threatz { grid-column: 3; grid-row: 1; }
+.board .handz { grid-column: 2 / span 2; grid-row: 2; }
+.board .deckz { grid-column: 4; grid-row: 1 / span 2; } .board .discz { grid-column: 5; grid-row: 1 / span 2; }
+.board .deckz, .board .discz { text-align: center; position: relative; }
+.board .deckz .card, .board .discz .card { margin: 0 auto; }
+.invbox .card { --cw: 134px; --ch: 190px; }
+.stats { font-size: 12px; margin-top: 4px; line-height: 1.7; }
+.stat { display: inline-flex; align-items: center; gap: 2px; margin-right: 4px; }
+.stat button { padding: 0 5px; font-size: 12px; line-height: 16px; margin: 0; }
+.stat b { min-width: 18px; text-align: center; display: inline-block; }
+.skills { font-size: 12px; margin: 2px 0; }
+.pname { font-weight: bold; font-size: 13px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+
+/* ---------- side ---------- */
+#phase .ph { display: inline-block; padding: 2px 6px; border-radius: 4px; margin-right: 2px; font-size: 12px; background: #4a4438; }
+#phase .ph.on { background: #c98a2a; color: #000; font-weight: bold; }
+#info { min-height: 200px; }
+#info .ii { display: flex; gap: 6px; }
+#info img { width: 150px; border-radius: 6px; align-self: flex-start; }
+#info img.h { width: 200px; }
+#info .it { font-size: 12px; line-height: 1.45; flex: 1; max-height: 330px; overflow: auto; }
+.tokctl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-top: 6px; }
+.tokctl div { display: flex; align-items: center; justify-content: space-between; background: #2a2620; border-radius: 4px; padding: 1px 3px; font-size: 12px; }
+.tokctl button { padding: 0 6px; margin: 0; }
+#bagTokens { display: flex; flex-wrap: wrap; gap: 3px; margin: 4px 0; }
+.ct { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: bold; font-size: 12px; border: 2px solid #111; background: #ddd; color: #111; }
+.ct.big { width: 64px; height: 64px; font-size: 20px; border-width: 3px; }
+.ct.sym { color: #fff; font-size: 11px; }
+.ct.big.sym { font-size: 13px; }
+.ct.skull { background: #4e342e; } .ct.cultist { background: #1a237e; } .ct.tablet { background: #37474f; } .ct.elder_thing { background: #33691e; }
+.ct.auto_fail { background: #c62828; } .ct.elder_sign { background: #1565c0; } .ct.bless { background: #f9a825; color: #000; } .ct.curse { background: #311b92; }
+#bagOut { display: flex; gap: 6px; align-items: center; min-height: 70px; flex-wrap: wrap; }
+#testBox { font-size: 12px; margin-top: 4px; }
+#testRes { margin-top: 4px; font-size: 13px; }
+#log { height: 230px; overflow: auto; font-size: 12px; line-height: 1.5; background: #24211c; border-radius: 4px; padding: 4px; user-select: text; }
+#log div:nth-child(odd) { background: #2b2822; }
+
+/* ---------- menus / modals ---------- */
+#ctx { position: fixed; z-index: 500; background: #2a2620; border: 1px solid #888; border-radius: 6px; padding: 3px 0; display: none; min-width: 170px; box-shadow: 0 4px 14px #000; max-height: 80vh; overflow: auto; }
+#ctx div { padding: 4px 12px; cursor: pointer; font-size: 13px; white-space: nowrap; }
+#ctx div:hover { background: #8a5a12; }
+#ctx hr { border: 0; border-top: 1px solid #555; margin: 3px 0; }
+#ctx .hd { color: #cdbb94; font-size: 11px; cursor: default; padding: 2px 10px; }
+#ctx .hd:hover { background: none; }
+.modal { position: fixed; inset: 0; background: #000a; z-index: 400; display: none; }
+.modal > .box { background: #35312a; border: 1px solid #888; border-radius: 10px; margin: 40px auto; width: 900px; max-height: calc(100% - 80px); overflow: auto; padding: 14px; }
+.modal h3 { margin: 0 0 8px; color: #e8c37a; }
+#viewCards { display: flex; flex-wrap: wrap; gap: 6px; }
+#viewCards .card { --cw: 92px; --ch: 128px; }
+.setupRow { margin: 6px 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#zoom { position: fixed; z-index: 600; pointer-events: none; display: none; }
+#zoom { display: none; gap: 8px; align-items: flex-start; }
+#zoom img { display: block; border-radius: 10px; flex: none; box-shadow: 0 4px 18px #000; }
+#zoomInfo { width: 300px; background: #2a2620f2; border: 1px solid #8a7a55; border-radius: 10px; padding: 8px 10px; font-size: 13px; line-height: 1.5; max-height: 90vh; overflow: hidden; }
+#zoomInfo:empty { display: none; }
+#flash { position: fixed; left: 50%; top: 50px; transform: translateX(-50%); background: #000d; color: #fff; padding: 8px 18px; border-radius: 8px; z-index: 700; display: none; font-size: 15px; }
+#storyBody .stfl { font-style: italic; color: #e9dcc0; }
+#storyBody .sttx { margin-top: 10px; padding-top: 8px; border-top: 1px solid #666; font-size: 14px; }
+#storyBody hr { border: 0; border-top: 1px dashed #666; margin: 10px 0; }
+#storyModal .box, #storyEdit .box { background: #2f2a22; }
+#firstBox { display: none; background: #5a3b0e; border: 1px solid #c98a2a; border-radius: 8px; padding: 6px 10px; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<div id="top">
+  <h1>詭鎮奇談 卡牌版 模擬器</h1>
+  <button class="pri" onclick="openSetup()">① 準備遊戲</button>
+  <button onclick="location.href='index.html'">牌組編輯器</button>
+  <button onclick="openStory()">📖 劇情</button>
+  <label style="font-size:12px"><input type="checkbox" id="storyAuto" checked> 自動顯示劇情</label>
+  <div class="sep"></div>
+  <button onclick="undo()" title="Ctrl+Z">↶ 復原</button>
+  <label style="font-size:12px"><input type="checkbox" id="zoomChk" checked> Hover 放大</label>
+  <label style="font-size:12px"><input type="checkbox" id="zoomTxtChk" checked> 顯示中文資訊</label>
+  <label style="font-size:12px">我的座位 <select id="seatSel" onchange="setSeat(this.value)"></select></label>
+  <div class="sep"></div>
+  <button onclick="hostRoom()">開房間</button>
+  <input id="joinId" size="10" placeholder="房間代碼">
+  <button onclick="joinRoom()">加入</button>
+  <button onclick="leaveRoom()">離線</button>
+  <span id="netStat">本機模式</span>
+</div>
+<div id="wrap">
+  <div id="mainCol">
+    <div id="firstBox"></div>
+    <div id="scenRow"></div>
+    <div id="mapWrap"><div id="map" class="zone" data-zone="map"><div id="mapInner"></div></div>
+      <div id="mapHint">地點區：拖曳地點可移動位置；把卡片拖到地點上＝放在該地點；拖曳調查員圓標＝移動</div></div>
+    <div id="boards"></div>
+  </div>
+  <div id="sideCol">
+    <div class="panel" id="phase"></div>
+    <div class="panel" id="info"><h4>卡片資訊</h4><div style="color:#999;font-size:12px">點選卡片顯示資訊與標記操作。<br>雙擊＝消耗/重置（牌庫上雙擊＝抽牌）。右鍵＝選單。空白鍵＝下一階段。</div></div>
+    <div class="panel" id="bag"></div>
+    <div class="panel"><h4>紀錄 <button onclick="clearLog()" style="margin-left:auto">清除</button></h4><div id="log"></div></div>
+  </div>
+</div>
+
+<div id="ctx"></div>
+<div id="zoom"><img id="zoomImg"><div id="zoomInfo" class="it"></div></div>
+<div id="flash"></div>
+
+<div class="modal" id="viewModal" onclick="if(event.target===this)closeView()">
+  <div class="box"><h3 id="viewTitle"></h3>
+    <div style="margin-bottom:6px;font-size:12px;color:#ccc">右鍵卡片＝移動選單；也可直接把卡片拖到盤面上（會關閉此視窗）。</div>
+    <div id="viewBtns" style="margin-bottom:8px"></div>
+    <div id="viewCards"></div>
+    <div style="text-align:right;margin-top:10px"><button onclick="closeView()">關閉</button></div></div>
+</div>
+
+<div class="modal" id="storyModal" onclick="if(event.target===this)closeStory()">
+  <div class="box" style="width:680px">
+    <h3 id="storyTitle">劇情</h3>
+    <div id="storyBody" style="font-size:15px;line-height:1.8;max-height:60vh;overflow:auto;padding:6px 4px"></div>
+    <div id="storyRes" style="margin-top:10px;font-size:13px"></div>
+    <div style="display:flex;align-items:center;gap:6px;margin-top:10px">
+      <span id="storyNav"></span>
+      <span style="margin-left:auto"></span>
+      <button onclick="openStoryEdit()">編輯劇本文字</button>
+      <button onclick="closeStory()">關閉</button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="storyEdit">
+  <div class="box" style="width:760px">
+    <h3>編輯劇本文字</h3>
+    <div style="font-size:12px;color:#ccc;line-height:1.6">已內建依戰役手冊改寫的中文摘要；想看完整內容可把手冊上的前言、結局貼在這裡取代摘要（只存在這台電腦的瀏覽器）。準備遊戲時會顯示前言；劇情視窗的「結局」按鈕會顯示對應文字並同步給連線的玩家。<br>
+      密謀/場景卡上的故事文字會自動顯示，不用輸入。</div>
+    <div class="setupRow">劇本 <select id="seScen" onchange="fillStoryEdit()"></select>
+      <button onclick="exportStory()">匯出 JSON</button>
+      <label class="custom" style="cursor:pointer;border:1px solid #777;border-radius:6px;padding:3px 8px;font-size:13px">匯入 JSON<input type="file" accept=".json" style="display:none" onchange="importStory(this)"></label></div>
+    <div id="seFields"></div>
+    <div style="text-align:right"><button onclick="document.getElementById('storyEdit').style.display='none'">取消</button> <button class="pri" onclick="saveStoryEdit()">儲存</button></div>
+  </div>
+</div>
+<div class="modal" id="setupModal">
+  <div class="box" style="width:760px">
+    <h3>準備遊戲（夜之狂信徒 Night of the Zealot）</h3>
+    <div class="setupRow">劇本 <select id="suScen"></select>
+      難度 <select id="suDiff"><option value="easy">簡單</option><option value="standard" selected>普通</option><option value="hard">困難</option><option value="expert">專家</option></select>
+      人數 <select id="suN" onchange="renderSetupPlayers()"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
+    <div id="suOpts" class="setupRow"></div>
+    <div id="suPlayers"></div>
+    <div style="font-size:12px;color:#ccc;margin:6px 0;line-height:1.5">牌組讀取牌組編輯器存的 Deck List（同一個瀏覽器、同一個網址來源）。也可在下方貼上 Deck Code 或 ArkhamDB 牌組網址（arkhamdb.com/decklist/view/… 或公開分享的 /deck/view/…）。<br>
+      準備會：建立遭遇牌堆、放置密謀/場景/劇本參考卡、放置地點（未揭示）、混沌袋、每位調查員起始 5 資源與 5 張起手（弱點會先放一邊，開始遊戲時洗回）。<br>
+      依戰役紀錄或人數而定的其他步驟請照劇本說明手動處理。</div>
+    <div style="text-align:right"><button onclick="closeSetup()">取消</button> <button class="pri" onclick="doSetup()">開始準備</button></div>
+  </div>
+</div>
+
+<script>document.write('<script src="js/simulator.js?v=' + Date.now() + '"><\/script>');</script>
+</body>
+</html>

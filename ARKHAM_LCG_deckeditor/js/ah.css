@@ -1,0 +1,14 @@
+/* 卡片文字圖示（index.html / simulator.html 共用） */
+.ic { display: inline-block; min-width: 15px; height: 15px; line-height: 15px; border-radius: 8px; font-size: 10px; font-weight: bold;
+  text-align: center; vertical-align: 1px; margin: 0 1px; padding: 0 2px; color: #fff; background: #555; font-style: normal; }
+.ic-act { background: #222; } .ic-react { background: #6d4c41; } .ic-free { background: #8d6e00; }
+.ic-wil { background: #6a3f9a; } .ic-int { background: #c67a1a; } .ic-com { background: #b71c1c; } .ic-agi { background: #1b7d3a; } .ic-wild { background: #777; }
+.ic-skull { background: #4e342e; } .ic-cult { background: #1a237e; } .ic-tab { background: #37474f; } .ic-eth { background: #33691e; }
+.ic-fail { background: #c62828; } .ic-es { background: #1565c0; } .ic-per { background: #455a64; }
+.ic-fac.guardian { background: #2b80c5; } .ic-fac.seeker { background: #ec8426; } .ic-fac.rogue { background: #107116; }
+.ic-fac.mystic { background: #4331b9; } .ic-fac.survivor { background: #cc3038; }
+.cardtext { line-height: 1.5; }
+.cardtext b i { color: #6d4c41; }
+body.dark-mode .cardtext b i { color: #d7b48a; }
+.flv { font-style: italic; color: #b9ad94; font-size: 12px; line-height: 1.5; margin-top: 4px; padding-top: 4px; border-top: 1px dashed #666; }
+body:not(.dark-mode) #preview .flv { color: #6d5d40; }
