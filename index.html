@@ -4,20 +4,27 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>桌遊模擬器</title>
-<meta name="description" content="線上桌遊模擬器入口：惨劇RoopeR、Blade Rondo、詭鎮奇談 卡牌版、Blood Recall、忍尾將棋">
+<meta name="description" content="線上桌遊模擬器入口：惨劇RoopeR、Blade Rondo、詭鎮奇談 卡牌版、Blood Recall、忍尾將棋、忍者之儀">
 <meta name="theme-color" content="#174a3a">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="桌遊模擬器">
 <style>
   :root{--bg:#edf2ef;--card:#fff;--text:#16251f;--sub:#566860;--line:#d5dfda;--accent:#17694f;--on:#fff;--felt:#174a3a}
   @media (prefers-color-scheme:dark){:root{--bg:#0f1815;--card:#192521;--text:#e8f0ec;--sub:#9db0a7;--line:#2b3b35;--accent:#f0b04a;--on:#22180a;--felt:#123b2e}}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.5;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
-  a:focus-visible{outline:3px solid #f0b04a;outline-offset:2px}
+  [hidden]{display:none!important}
+  a:focus-visible,button:focus-visible{outline:3px solid #f0b04a;outline-offset:2px}
   header{background:var(--felt);color:#fff;padding:calc(18px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 18px calc(16px + env(safe-area-inset-left))}
   .bar{max-width:1068px;margin:0 auto;display:flex;align-items:center;gap:12px}
   .bar img{width:48px;height:48px;border-radius:11px;flex:none}
   h1{margin:0;font-size:22px;line-height:1.25}
   .bar p{margin:2px 0 0;font-size:14px;color:#c6dbd2}
+  #install{margin-left:auto;flex:none;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:#f0b04a;color:#22180a;font:600 14px/1 inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
   main{max-width:1100px;margin:0 auto;padding:18px calc(16px + env(safe-area-inset-right)) 24px calc(16px + env(safe-area-inset-left));display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:16px}
   .game{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
   .cover{display:flex;align-items:center;gap:14px;padding:16px;color:#fff;text-decoration:none}
@@ -31,18 +38,24 @@
   .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
   .links a{flex:1 1 120px;min-height:46px;display:flex;align-items:center;justify-content:center;padding:0 14px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);text-decoration:none;font-size:15px;font-weight:600}
   .links a.main{background:var(--accent);color:var(--on)}
-  @media (hover:hover){.links a:hover{filter:brightness(1.08)}}
+  @media (hover:hover){.links a:hover,#install:hover{filter:brightness(1.08)}}
   footer{max-width:1068px;margin:0 auto;padding:0 16px calc(28px + env(safe-area-inset-bottom));color:var(--sub);font-size:13px}
+  dialog{border:0;border-radius:14px;background:var(--card);color:var(--text);width:min(380px,calc(100vw - 32px));padding:18px}
+  dialog::backdrop{background:rgba(0,0,0,.55)}
+  dialog h3{margin:0 0 8px;font-size:18px} dialog ol{margin:0;padding-left:22px;line-height:1.8} dialog p{margin:8px 0 0;color:var(--sub);font-size:13px}
+  dialog button{display:block;margin:14px 0 0 auto;min-height:44px;padding:0 20px;border:0;border-radius:10px;background:var(--accent);color:var(--on);font:600 15px/1 inherit;font-family:inherit;cursor:pointer}
 </style>
 </head>
 <body>
 <header><div class="bar">
   <img src="icon.png" alt="">
   <div><h1>桌遊模擬器</h1><p id="count"></p></div>
+  <button id="install" type="button" hidden>安裝 App</button>
 </div></header>
 <main id="games"></main>
-<noscript><p style="padding:16px">請開啟 JavaScript，或直接前往：<a href="TRAGEDY_LOOPER_sim/index.html">惨劇RoopeR</a>、<a href="blade_rondo/index.html">Blade Rondo</a>、<a href="ARKHAM_LCG_deckeditor/index.html">詭鎮奇談</a>、<a href="Bloodcall_sim/index.html">Blood Recall</a>、<a href="Shinobi_sim/index.html">忍尾將棋</a></p></noscript>
+<noscript><p style="padding:16px">請開啟 JavaScript，或直接前往：<a href="TRAGEDY_LOOPER_sim/index.html">惨劇RoopeR</a>、<a href="blade_rondo/index.html">Blade Rondo</a>、<a href="ARKHAM_LCG_deckeditor/index.html">詭鎮奇談</a>、<a href="Bloodcall_sim/index.html">Blood Recall</a>、<a href="Shinobi_sim/index.html">忍尾將棋</a>、<a href="ShinobiNoGi_sim/index.html">忍者之儀</a></p></noscript>
 <footer>非官方愛好者作品，各遊戲著作權屬原權利人所有。</footer>
+<dialog id="help" aria-labelledby="helpT"><h3 id="helpT">安裝 App</h3><ol></ol><p></p><button type="button">知道了</button></dialog>
 
 <script>
 /* 新增桌遊：在這裡加一筆即可（links 第一個是主要按鈕） */
@@ -86,6 +99,31 @@ document.getElementById('games').innerHTML = GAMES.map(function(g){
     +'<div class="body"><p>'+g.desc+'</p><dl><dt>人數</dt><dd>'+g.players+'</dd><dt>模式</dt><dd>'+g.mode+'</dd></dl>'
     +'<div class="links">'+g.links.map(function(l,i){return '<a'+(i?'':' class="main"')+' href="'+l[1]+'">'+l[0]+'</a>';}).join('')+'</div></div></article>';
 }).join('');
+
+(function(){
+  if(!/^https?:$/.test(location.protocol)) return;            // 直接雙擊開檔時不能安裝
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
+  var btn=document.getElementById('install'), dlg=document.getElementById('help'), ask=null;
+  var mq=matchMedia('(display-mode: standalone)');
+  function show(){ btn.hidden = mq.matches || navigator.standalone===true; }
+  show(); if(mq.addEventListener) mq.addEventListener('change',show);
+  addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); ask=e; show(); });
+  addEventListener('appinstalled',function(){ ask=null; btn.hidden=true; });
+  btn.addEventListener('click',function(){
+    if(ask){ ask.prompt(); ask=null; return; }
+    var ua=navigator.userAgent, s, n;
+    if(/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)){
+      s=['用 Safari 開啟這一頁','點「分享」按鈕（方框加向上箭頭）','選「加入主畫面」，再點「新增」']; n='';
+    }else if(/Android/.test(ua)){
+      s=['用 Chrome 開啟這一頁','點右上角的「⋮」選單','選「安裝應用程式」或「加到主畫面」']; n='找不到這個選項時，可能已經安裝過了，請到應用程式列表找。';
+    }else{
+      s=['用 Chrome 或 Edge 開啟這一頁','點網址列右側的「安裝」圖示']; n='沒有圖示時，可能已經安裝過了。';
+    }
+    dlg.querySelector('ol').innerHTML=s.map(function(x){return '<li>'+x+'</li>';}).join('');
+    dlg.querySelector('p').textContent=n; dlg.showModal();
+  });
+  dlg.addEventListener('click',function(e){ if(e.target===dlg||e.target.tagName==='BUTTON') dlg.close(); });
+})();
 </script>
 </body>
 </html>

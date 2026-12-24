@@ -1,7 +1,7 @@
 # boardgame_simulator
 非 TCG 桌遊的線上模擬器／輔助工具集合。
 
-入口頁 `index.html` 列出全部桌遊：https://relax100002000.github.io/boardgame_simulator/
+入口頁 `index.html` 列出全部桌遊，可安裝成 App（PWA）：https://relax100002000.github.io/boardgame_simulator/
 
 | 資料夾 | 遊戲 | 開啟 |
 | --- | --- | --- |
@@ -17,9 +17,12 @@
 ## 新增桌遊
 1. 把遊戲放進新的子資料夾
 2. 在 `index.html` 的 `GAMES` 加一筆
-3. 更新上面的表格
+3. 更新上面的表格；要出現在 App 圖示的捷徑（最多約 4 個）就改 `manifest.webmanifest`
 
 ## Release note
+20261224 v1.03
+1. 入口頁可安裝成 App。開過的遊戲會存在裝置上，離線也能開啟（連線對戰與外連圖片仍需要網路）
+
 20261224 v1.02
 1. 新增忍者之儀
 
