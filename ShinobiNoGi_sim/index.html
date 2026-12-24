@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>忍者之儀 線上對戰</title>
+<style>
+:root{color-scheme:dark;--bg:#1c2333;--deep:#121724;--pan:#252e42;--line:#46536f;--ink:#f1f0ea;--dim:#aab4c9;--card:#f5f2e9;--bk:#1a1d26;--moon:#ffd35c;--red:#e5533d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{min-height:38px;padding:5px 13px;border:1px solid var(--line);border-radius:6px;background:var(--pan);cursor:pointer}
+button:hover:not(:disabled){background:#34405a}button:disabled{opacity:.5;cursor:default}
+.go{background:var(--moon);border-color:var(--moon);color:#2a2105;font-weight:700}.go:hover:not(:disabled){background:#ffe08a}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}[hidden]{display:none!important}
+.w{max-width:1320px;margin:auto;padding:0 16px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.top{background:var(--deep);padding:9px 0}.top .w{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}h1{margin:0;font-size:24px;font-weight:900;letter-spacing:.06em}.top span,.top a{font-size:13px;color:var(--dim)}.top a{margin-left:auto}
+.play{display:grid;grid-template-columns:minmax(720px,1fr) 300px;gap:16px;padding-top:10px;padding-bottom:28px;align-items:start}
+.pl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:4px 10px;background:var(--deep);border-left:5px solid transparent;border-radius:6px}.pl.now{border-color:var(--moon)}
+.pl b.nm{font-size:16px}.pl .sh{font-size:13px;color:var(--dim)}.pl .z{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}.pl .z button,.pl .z span{min-height:30px;padding:2px 9px;font-size:13px;border:1px solid var(--line);border-radius:6px}.pl .z .on{border-color:var(--moon);box-shadow:0 0 0 2px var(--moon);background:#4a4020}
+.got{display:inline-flex;gap:4px;align-items:center;font-size:13px;color:var(--dim)}.got i{width:13px;height:22px;border-radius:4px;border:2px solid var(--line)}.got i.y{background:var(--red);border-color:#ffb3a5}
+.bd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:5px 0}
+.cell{border-radius:7px;background:#161c2a;padding:4px;display:flex;flex-direction:column;gap:3px}
+.cell.ot{min-height:86px}.cell.st{min-height:40px;justify-content:center}.cell.mn{min-height:34px;flex-direction:row;flex-wrap:wrap;align-content:flex-start;align-items:center}
+.cell.can{box-shadow:inset 0 0 0 2px var(--moon);background:#2b2a20;cursor:pointer}
+.lab{font-size:12px;color:#8b97b0;margin:auto;pointer-events:none}.can>.lab{color:var(--moon)}
+.u{display:block;width:100%;text-align:left;border:0;border-left:7px solid var(--c);background:var(--card);color:var(--bk);border-radius:5px;padding:3px 7px;min-height:0;font-size:12.5px;line-height:1.35}.u:hover:not(:disabled){background:#fff}.u:disabled{opacity:1}
+.u b{font-size:14.5px}.u .r{float:right;font-size:12px;font-weight:700}.u.rest{background:#a9aebb;margin-left:14px;width:calc(100% - 14px)}.u.can,.sb.can,.mm.can{box-shadow:0 0 0 3px var(--moon)}.u.on,.mm.on,.sb.on{box-shadow:0 0 0 3px var(--red)}
+.sb{width:100%;min-height:32px;padding:2px 8px;border-radius:5px;text-align:left;font-size:13.5px;background:repeating-linear-gradient(135deg,#3b4660 0 7px,#323c54 7px 14px)}.sb:disabled{opacity:1}
+.mm{min-height:24px;padding:0 7px;border:0;border-left:5px solid var(--c);border-radius:4px;background:#dcd9cf;color:var(--bk);font-size:12.5px;line-height:22px}.mm:disabled{opacity:1}
+.mn .ct{font-size:13px;font-weight:700;color:var(--dim);padding:0 4px}
+.mid{min-height:52px;padding:4px 12px;border-block:1px solid var(--line);font-size:13.5px;color:var(--dim);line-height:1.5}.mid div:last-child{color:var(--ink);font-weight:700}
+.lane{display:flex;gap:8px;overflow-x:auto;padding:6px 4px}
+.card{position:relative;display:flex;flex-direction:column;flex:0 0 150px;min-height:146px;padding:0 0 7px;border:0;border-radius:7px;background:var(--card);color:var(--bk);text-align:left;overflow:hidden;line-height:1.38;justify-content:flex-start}.card.dk{background:#dedbd2}
+.card:hover:not(:disabled){background:#fff}.card:disabled{opacity:1}.card.can{box-shadow:0 0 0 3px var(--moon)}.card.on{box-shadow:0 0 0 4px var(--red)}
+.card .h{display:flex;justify-content:space-between;background:var(--c);color:#fff;font-size:12.5px;font-weight:700;padding:3px 8px}.card .n{font-size:16px;font-weight:800;padding:4px 8px 1px}.card .x{font-size:12.5px;padding:0 8px}.card .x+.x{margin-top:3px}.card .no{position:absolute;right:6px;bottom:5px;background:var(--red);color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;font-weight:700;line-height:22px;font-size:13px}
+.pickg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.pickg .card{min-height:112px;font-size:14px}.pickg .x{font-size:13.5px}
+.card.wd{flex-basis:196px}
+.act{background:var(--deep);border:2px solid var(--line);border-radius:9px;padding:9px 13px;position:sticky;bottom:6px;z-index:5}.act.me{border-color:var(--moon)}.act p{margin:0 0 7px;font-weight:700}.act p small{font-weight:400;color:var(--dim);margin-left:8px;font-size:13.5px}.act p:last-child{margin:0}
+.side>div{background:var(--pan);border-radius:9px;padding:11px 13px;margin-bottom:11px}.side h2{margin:0 0 7px;font-size:15px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:8px}.seg button{padding:4px 2px}.seg [aria-pressed=true]{background:var(--card);color:var(--bk);font-weight:700}
+select{min-height:38px;background:var(--deep);border:1px solid var(--line);border-radius:6px;padding:5px 10px}
+input{min-height:38px;width:106px;background:var(--deep);border:1px solid var(--line);border-radius:6px;padding:5px 10px;text-transform:uppercase}
+.log{height:270px;overflow:auto;font-size:13px;line-height:1.5;margin:0;padding:0;list-style:none}.log .t{color:var(--moon);margin-top:5px;font-weight:700}.log .o0{color:#ffc3b4}.log .o1{color:#b8d2ff}
+.note{font-size:13px;color:var(--dim);margin:7px 0 0}.code{font-size:26px;font-weight:700;letter-spacing:.12em;color:var(--moon)}
+#info{min-height:176px}#info .card{width:100%;min-height:0;font-size:14px}#info .x{font-size:13.5px}
+.cover{position:fixed;inset:0;z-index:20;background:var(--deep);display:grid;place-content:center;justify-items:center;gap:16px;font-size:22px}
+dialog{background:var(--deep);color:var(--ink);border:2px solid var(--line);border-radius:10px;width:min(980px,calc(100% - 24px));max-height:84vh;overflow:auto}dialog::backdrop{background:#000a}dialog h3{margin:16px 0 4px;font-size:17px}dialog ul{margin:0;padding-left:1.2em}dialog .lane{flex-wrap:wrap}
+@media(max-width:1060px){.play{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.card,.u,.sb{transition:background .12s}}
+</style></head><body>
+<div class="top"><div class="w"><h1>忍者之儀</h1><span>シノビノギ 非官方線上對戰。原作：Wablues／Soma・Namiki</span><a href="../index.html">桌遊列表</a></div></div>
+<main class="w play"><div>
+<div class="pl" id="p1"></div><div class="bd" id="b1"></div><div class="mid" id="mid" aria-live="polite"></div><div class="bd" id="b0"></div><div class="pl" id="p0"></div>
+<div class="lane" id="hand"></div><div class="act" id="act"></div>
+</div><div class="side">
+<div><h2>開新局</h2><div class="seg" id="seg"><button data-m="ai">對電腦</button><button data-m="net">連線</button><button data-m="hot">同機雙人</button></div>
+<div data-f="ai"><div class="row"><select id="lv" aria-label="電腦強度"><option value="1">入門</option><option value="2">普通</option><option value="3">高手</option></select><button class="go" id="gai">開始</button></div><p class="note">高手每一步會想約 1 秒。電腦只看自己的牌和公開資訊。</p></div>
+<div data-f="hot" hidden><button class="go" id="ghot">開始</button><p class="note">換人操作時會遮住畫面。</p></div>
+<div data-f="net" hidden><div class="row"><button class="go" id="mkr">建立房間</button><input id="rc" maxlength="5" placeholder="房號" aria-label="房號" autocomplete="off"><button id="jn">加入</button></div><p class="note" id="nn">連線功能載入中…</p></div>
+<div class="row" style="margin-top:8px"><button id="undo">悔棋</button><button id="res">投降</button><button id="rule">規則</button><button id="list">卡表</button></div></div>
+<div id="info"></div>
+<div><h2>對戰紀錄</h2><ul class="log" id="log" tabindex="0"></ul></div>
+</div></main>
+<div class="cover" id="cover" hidden></div><dialog id="dlg"></dialog>
+<script src="engine.js"></script>
+<script src="vendor/peerjs.min.js"></script>
+<script>window.PEER_NET={prefix:'shinobinogi-sim-',keys:['seed','acts','res','no','joined']}</script>
+<script src="net.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),{C,D}=DB,esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),Y={S:'忍者',J:'忍術',O:'隨從',M:'卷軸'};
+const col=d=>d.d?D[d.d].h:'#7a6a1f';
+const store={get(k){try{return JSON.parse(localStorage.getItem('sng.'+k))}catch{return null}},set(k,v){try{localStorage.setItem('sng.'+k,JSON.stringify(v))}catch{}}};
+let G=null,E=null,sel=[],held=null,busy=0,tick=0,cover=-1,seat=0,db=null,unsub=null,last=null,msg='';
+const seed=()=>Math.random()*2**31|0,over=()=>!E.q||G.res>=0,win=()=>G.res>=0?G.res^1:E.s.win;
+const me=()=>G.mode==='hot'?(over()?seat:cover>=0?cover:E.q.o):G.you;
+const can=()=>!over()&&!busy&&cover<0&&(G.mode!=='net'||G.joined)&&E.q.o===me();
+const nameOf=o=>G.mode==='hot'?`玩家 ${o+1}`:o===G.you?'你':G.mode==='ai'?`電腦（${['入門','普通','高手'][(G.lv||2)-1]}）`:'對手';
+const save=()=>store.set('game',G),sync=()=>{E=SN.replay(G.seed,G.acts);sel=[];held=null};
+function start(mode){tick++;busy=0;leave();msg='';cover=-1;G={mode,you:0,lv:+$('lv').value||2,seed:seed(),acts:[],res:-1};store.set('lv',G.lv);sync();seat=0;save();draw();ai()}
+function send(a){if(!E.ans(a))return;G.acts.push(a.join('.'));sel=[];held=null;msg='';save();
+ if(G.mode==='hot'&&!over()&&E.q.o!==seat){seat=E.q.o;cover=seat}
+ if(G.mode==='net')push({acts:G.acts});draw();ai()}
+async function ai(){if(G.mode!=='ai'||over()||E.q.o===G.you)return;const id=++tick;busy=1;draw();const t0=Date.now(),lv=G.lv||2;await new Promise(r=>setTimeout(r,60));const a=lv===3?await SN.search(E,900,undefined,()=>id!==tick):lv===1?SN.easy(E):SN.think(E);
+ await new Promise(r=>setTimeout(r,Math.max(0,(E.s.ph==='setup'?150:650)-(Date.now()-t0))));if(id!==tick||!a)return;busy=0;send(a)}
+// ===== 畫面 =====
+const full=(d,cl='',at='',no='')=>`<button class="card ${d.y==='S'?'wd ':''}${d.y==='O'||d.y==='M'?'dk ':''}${cl}" style="--c:${col(d)}" ${at}><span class="h"><span>${Y[d.y]}${d.d&&d.y!=='S'?'・'+D[d.d].n:''}</span></span><span class="n">${d.n}</span><span class="x"><b>要求 ${d.c}・消耗 ${d.r}</b></span>${d.y==='S'?`<span class="x"><b>場上【${d.yn}】</b>休息：${d.yt}</span><span class="x"><b>牌堆【${d.on}】</b>${d.ot}</span>`:`<span class="x">${d.w?`<b>${cond(d)}：</b>`:''}${d.t}</span>`}${no?`<span class="no">${no}</span>`:''}</button>`;
+const cond=d=>d.w==='fox'?'休息＋消耗 1，或休息＋除外':'休息'+(d.p?`＋消耗 ${d.p}`:'');
+const K=i=>C[E.s.k[i]];
+// 目前選項中，符合場上某個位置的索引
+const at=f=>can()?E.q.opts.map((v,k)=>[v,k]).filter(([v])=>f(v)).map(v=>v[1]):[];
+const mark=(ks)=>ks.length?(ks.some(k=>sel.includes(k))?' on':' can'):'';
+const dk=ks=>ks.length?` data-k="${ks.join(',')}"`:'';
+function lane(o,c,flip){const q=E.q,L=E.s.P[o].col[c],mine=o===me(),main=can()&&q.tag==='main',z=q&&q.zone,own=z&&(q.w===undefined?q.o:q.w)===o;
+ const colK=n=>z===n&&own?at(v=>v.c===c):[];
+ const hs=main&&mine&&held!=null?at(v=>v.a==='set'&&v.i===held&&v.c===c):[],hm=main&&mine&&held!=null?at(v=>v.a==='mana'&&v.i===held&&v.c===c):[];
+ const zo=colK('ot'),zs=[...colK('set'),...hs],zm=[...colK('mana'),...hm];
+ const ot=L.ot.map(u=>{const d=K(u.i),ks=zo.length?[]:main?(mine?at(v=>(v.a==='act'||v.a==='yang')&&v.i===u.i):[]):at(v=>v.z==='ot'&&v.i===u.i);
+  return`<button class="u${u.rest?' rest':''}${mark(ks)}" style="--c:${col(d)}" data-i="${u.i}"${dk(ks)}><span class="r">${u.rest?'休息':d.y==='S'?'忍者':''}</span><b>${d.n}</b><br>${d.y==='S'?`【${d.yn}】${d.yt}`:d.w?`${cond(d)}：${d.t}`:d.t}</button>`}).join('');
+ let st='';if(L.set){const show=mine&&cover<0,ks=zs.length?[]:main?(mine?at(v=>v.a==='use'&&v.c===c):[]):at(v=>v.z==='set'&&v.c===c&&v.w===o);
+  st=`<button class="sb${mark(ks)}" ${show?`data-i="${L.set.i}"`:''}${dk(ks)}>${show?`<b>${K(L.set.i).n}</b>　${main?ks.length?'可使用':why(L,c):''}`:'蓋牌'}</button>`}
+ const mn=L.mana.map(i=>{const ks=zm.length?[]:at(v=>v.z==='mana'&&v.i===i);const pay=can()&&q.tag==='pay'?at(v=>v.i===i):[];const a=ks.length?ks:pay;return`<button class="mm${mark(a)}" style="--c:${col(K(i))}" data-i="${i}"${dk(a)}>${K(i).n}</button>`}).join('');
+ const cell=(cl,ks,h,lab,hot)=>`<div class="cell ${cl}${ks.length?' can':''}"${dk(ks)}>${h}${ks.length?`<span class="lab">${hot}</span>`:h?'':`<span class="lab">${lab}</span>`}</div>`;
+ const r=[cell('ot',zo,ot,'隨從區',q?.tag==='move'||q?.tag==='moveot'?'移到這裡':q?.tag==='bind'?'選這一列':'放在這裡'),cell('st',zs,st,`第 ${c+1} 列蓋放區`,hs.length?'蓋在這裡':L.set?'和這張交換':'移到這裡'),cell('mn',zm,L.mana.length?`<span class="ct">${L.mana.length}</span>${mn}`:'','能量區',hm.length?'當能量':'放在這裡')];
+ return flip?r.reverse():r}
+const why=(L,c)=>{const s=E.s,k=s.k[L.set.i],d=C[k];if((d.y==='O'||d.y==='M')&&L.set.t>=s.turn)return'下回合起可用';const n=SN.cost(s,k)-L.mana.length;return n>0?`還差 ${n} 能量`:L.mana.length<SN.rel(s,k)?'能量不夠消耗':'本回合已發動過'};
+function board(o,flip){const l=[0,1,2,3].map(c=>lane(o,c,flip));return[0,1,2].map(r=>l.map(x=>x[r]).join('')).join('')}
+const TAG={act:'發動',yang:'發動',use:'使用'};
+function draw(){const s=E.s,v=me(),q=E.q,end=over(),mine=can(),setup=s.ph==='setup';
+ for(const k of[0,1]){const o=k?v^1:v,P=s.P[o],hz=at(x=>x.w===o&&x.z==='hand'),dz=at(x=>x.w===o&&x.z==='deck');$('p'+k).className='pl'+(!end&&!setup&&s.o===o?' now':'');
+  $('p'+k).innerHTML=`<b class="nm">${nameOf(o)}</b><span class="sh">${setup?'':`${D[P.yang].n}（場上）・${D[P.yin].n}（牌堆）${o===s.first?'・先手':'・後手'}`}</span>${setup?'':`<span class="got">奪得卷軸 ${[0,1,2].map(n=>`<i class="${n<P.got.length?'y':''}"></i>`).join('')}</span><span class="z"><button ${hz.length?`class="on"${dk(hz)}`:'disabled'}>手牌 ${P.hand.length}</button><button ${dz.length?`class="on"${dk(dz)}`:'disabled'}>牌堆 ${P.deck.length}</button><button data-z="disc" data-o="${o}">棄牌 ${P.disc.length}</button><button data-z="ex" data-o="${o}">除外 ${P.ex.length}</button><span title="牌堆用完時補進 1 張；沒有備用時牌堆用完就輸">備用卷軸 ${P.res.length}</span></span>`}`}
+ $('b1').innerHTML=setup?'':board(v^1,1);$('b0').innerHTML=setup?'':board(v,0);
+ $('mid').hidden=setup;$('mid').innerHTML=E.log.slice(-2).map(x=>`<div>${nameOf(x[1])}：${esc(x[2])}</div>`).join('');
+ const main=mine&&q.tag==='main';
+ $('hand').innerHTML=setup||cover>=0?'':s.P[v].hand.map(i=>{const a=main?at(x=>x.i===i&&(x.a==='set'||x.a==='mana')):at(x=>x.z!=='set'&&x.z!=='ot'&&x.z!=='mana'&&x.i===i&&q.tag==='toss');return full(K(i),held===i||a.some(k=>sel.includes(k))?'on':a.length?'can':'',`data-i="${i}"${main&&a.length?' data-h="1"':dk(a)}`)}).join('')||'<span class="note">沒有手牌</span>';
+ // 行動列
+ let h='';
+ if(end){const w=win();h=`<p style="font-size:20px">${w===2?'平手':G.mode==='hot'?`${nameOf(w)}獲勝`:w===G.you?'你贏了':nameOf(w)+'獲勝'}<small>${G.res>=0?'投降':esc(w===2||!s.why.startsWith('牌堆')?s.why:nameOf(w^1)+'的'+s.why)}</small></p><button class="go" data-x="again">再來一局</button>`}
+ else if(G.mode==='net'&&!G.joined)h='<p>等待對手加入<small>把房號或邀請連結給對手。</small></p>';
+ else if(!mine)h=`<p>${setup?`等待${nameOf(q.o)}選忍者…`:G.mode==='ai'?G.lv===3?'電腦思考中…':'電腦行動中…':`等待${nameOf(q.o)}${q.tag==='block'?'決定是否防禦':'行動'}…`}</p>`;
+ else if(main){const b=[];q.opts.forEach((m,k)=>{if(TAG[m.a]){const d=K(m.i);b.push(`<button data-k="${k}">${TAG[m.a]} ${m.c+1} 列 ${d.n}${m.a==='yang'?`【${d.yn}】`:m.a==='use'&&d.y==='S'?`【${d.on}】`:d.w==='fox'&&m.a==='act'?m.fox?'（除外）':'（消耗 1）':''}</button>`)}if(m.a==='atk')b.push(`<button data-k="${k}">普通攻擊（棄 2 張手牌）</button>`);if(m.a==='end')b.push(`<button class="go" data-k="${k}">結束回合</button>`)});
+  h=`<p>輪到${G.mode==='hot'?nameOf(v):'你'}<small>${held!=null?`選一列放《${K(held).n}》`:'點手牌再點列：蓋牌或當能量'}。能量還可放 ${2-s.T.mana} 張。</small></p><div class="row">${b.join('')}</div>`}
+ else if(q.tag==='yang'||q.tag==='yin')h=`<p>${q.msg}</p><div class="pickg">${q.opts.map((x,k)=>{const d=C[x.k];return`<button class="card wd" style="--c:${col(d)}" data-k="${k}"><span class="h">${d.n}</span><span class="x" style="padding-top:5px">${q.tag==='yang'?`<b>【${d.yn}】</b>${d.yt}`:`<b>【${d.on}】</b>要求 ${d.c}・消耗 ${d.r}。${d.ot}`}</span><span class="x" style="color:#555">${d.tip}</span></button>`}).join('')}</div>`;
+ else{const one=q.min===1&&q.max===1,cd=q.opts[0].i!=null&&!q.zone&&q.opts[0].t===undefined;
+  h=`<p>${esc(q.msg)}<small>${one?'':q.min===q.max?`選 ${q.max} 張`:`最多 ${q.max} 張，可以不選`}</small></p>`;
+  if(q.i!=null)h+=`<div class="lane">${full(K(q.i),'','disabled')}</div>`;
+  h+=cd?`<div class="lane">${q.opts.map((x,k)=>full(K(x.i),sel.includes(k)?'on':'can',`data-i="${x.i}" data-k="${k}"`,q.ord&&sel.includes(k)?sel.indexOf(k)+1:'')).join('')}</div>`:`<div class="row">${q.opts.map((x,k)=>`<button data-k="${k}" class="${sel.includes(k)?'go':''}">${esc(x.t||'')}${x.i!=null&&x.z==='set'?` ${K(x.i).n}`:''}</button>`).join('')}</div>`;
+  if(!one)h+=`<div class="row" style="margin-top:7px"><button class="go" data-x="ok" ${sel.length<q.min?'disabled':''}>${sel.length?`確定（${sel.length}）`:q.min?'確定':'不選'}</button></div>`}
+ if(msg)h+=`<p class="note">${esc(msg)}</p>`;$('act').innerHTML=h;$('act').className='act'+(mine?' me':'');
+ let t=-1;$('log').innerHTML=E.log.slice(-160).map(([n,o,x])=>`${n!==t?(t=n,`<li class="t">${n?`第 ${n} 回合`:'開局'}</li>`):''}<li class="o${o}">${nameOf(o)}：${esc(x)}</li>`).join('');$('log').scrollTop=1e6;
+ $('undo').hidden=G.mode!=='ai';$('undo').disabled=!!busy||G.res>=0||!G.acts.length;$('res').disabled=end||!!busy||cover>=0||(G.mode==='net'&&!G.joined);
+ $('cover').hidden=cover<0;if(cover>=0){$('cover').innerHTML=`<span>請把裝置交給 ${nameOf(cover)}</span><button class="go" id="rdy">我是${nameOf(cover)}，開始</button>`;$('rdy').onclick=()=>{cover=-1;draw()}}
+ if(G.mode==='net')note()}
+const info=d=>{$('info').innerHTML=d?full(d,'','disabled'):'<h2>卡片說明</h2><p class="note">滑鼠移到卡片上，這裡會顯示完整內容。</p>'};info();
+document.addEventListener('mouseover',e=>{const b=e.target.closest?.('[data-i]');if(b&&E?.s.k[+b.dataset.i])info(K(+b.dataset.i))});
+const act=e=>{const b=e.target.closest('[data-k],[data-x],[data-h]');if(!b)return;const x=b.dataset;if(x.x==='again')return again();if(!can())return;
+ if(x.x==='ok')return send([...sel]);
+ if(x.h){const i=+x.i;held=held===i?null:i;return draw()}
+ const ks=x.k.split(',').map(Number),q=E.q;if(ks.length>1){msg='這張卡有兩種發動方式，請在這裡選。';return draw()}
+ const k=ks[0];if(q.min===1&&q.max===1)return send([k]);
+ sel=sel.includes(k)?sel.filter(y=>y!==k):sel.length<q.max?[...sel,k]:q.max===1?[k]:sel;draw()};
+for(const i of['act','hand','b0','b1','p0','p1'])$(i).addEventListener('click',act);
+const show=(t,h)=>{$('dlg').innerHTML=`<div class="row" style="justify-content:space-between"><b style="font-size:18px">${t}</b><button id="cl">關閉</button></div>${h}`;$('cl').onclick=()=>$('dlg').close();$('dlg').showModal();$('dlg').scrollTop=0};
+$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+for(const i of['p0','p1'])$(i).addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(b)show(`${nameOf(+b.dataset.o)}的${b.dataset.z==='ex'?'除外區':'棄牌區'}`,`<div class="lane">${E.s.P[+b.dataset.o][b.dataset.z].map(i=>full(K(i),'','disabled')).join('')||'沒有卡片'}</div>`)});
+$('undo').onclick=()=>{if(busy)return;tick++;let n=G.acts.length;while(n>0){n--;const g=SN.replay(G.seed,G.acts.slice(0,n));if(g.q&&g.q.o===G.you)break}G.acts=G.acts.slice(0,n);sync();save();draw();ai()};
+let arm=0;$('res').onclick=()=>{if(!arm){arm=setTimeout(()=>{arm=0;$('res').textContent='投降'},3000);$('res').textContent='確定投降？';return}clearTimeout(arm);arm=0;$('res').textContent='投降';if(over())return;tick++;const o=me();G.res=o;seat=o;save();draw();if(G.mode==='net')push({res:G.res})};
+const again=()=>{if(G.mode==='net')return push({seed:seed(),acts:[],res:-1,no:G.no+1});if(G.lv)$('lv').value=G.lv;start(G.mode)};
+const tab=m=>{for(const b of $('seg').children)b.setAttribute('aria-pressed',b.dataset.m===m);document.querySelectorAll('[data-f]').forEach(x=>x.hidden=x.dataset.f!==m)};
+$('seg').onclick=e=>e.target.dataset.m&&tab(e.target.dataset.m);$('gai').onclick=()=>start('ai');$('ghot').onclick=()=>start('hot');
+$('list').onclick=()=>show('卡表',Object.keys(D).map(k=>`<h3>${D[k].n}（${D[k].j}）</h3><div class="lane">${Object.values(C).filter(c=>c.d===k).map(c=>full({...c,n:`${c.n}${c.x>1?` ×${c.x}`:''}`},'','disabled')).join('')}</div>`).join('')+`<h3>共用</h3><div class="lane">${full(C.maki,'','disabled')}</div>`);
+$('rule').onclick=()=>show('規則',`<h3>目標</h3><ul><li>先奪得對手 3 張秘傳卷軸就獲勝。卷軸藏在手牌、蓋牌或牌堆裡。</li><li>牌堆用完時，加入 1 張備用卷軸，和棄牌一起重洗。備用只有 2 張，用完後牌堆再空就輸了。</li></ul>
+<h3>自己的回合（順序和次數自由）</h3><ul><li><b>蓋牌</b>：手牌蓋到空的蓋放區。忍術和忍者（淺色卡）當回合可用，隨從和卷軸（深色卡）要等下個自己的回合。</li><li><b>放能量</b>：每回合最多 2 張，任意列。卷軸不行。</li><li><b>使用蓋牌</b>：同列能量張數達到「要求」就能用，再從同列棄掉「消耗」張能量。</li><li><b>隨從與忍者</b>：變成休息來發動效果，有些還要消耗同列能量。登場後馬上可以用，自己回合開始時變回備戰。</li><li><b>普通攻擊</b>：棄 2 張手牌，攻擊 1 次。</li><li>結束回合時，手牌補到 4 張。</li></ul>
+<h3>攻擊與防禦</h3><ul><li>選對手的蓋牌、手牌（隨機 1 張）或牌堆頂，翻開 1 張。是卷軸就奪走。</li><li>不是卷軸：蓋牌變成該列的能量，手牌放回去，牌堆的卡放到牌堆底。</li><li>攻擊蓋牌時，同列有備戰的隨從或忍者就能防禦：把它變成休息，攻擊無效。手牌和牌堆不能防禦。</li></ul>
+<h3>隨從區</h3><ul><li>隨從可放到任意列。每列只能有一種，同名可以疊放。</li><li>四列都滿時，可以棄掉其中一列的卡（包括忍者）換上新的。</li></ul>
+<h3>資料沒寫明、由本程式決定的地方</h3><ul><li>雙方各自暗選忍者，可以選到相同的，先後手隨機。</li><li>用別的卡借用隨從效果時（獸心憑依、神通力），不需要休息或消耗；獸心憑依也能選已休息的隨從。</li><li>【集中】和連斬一樣，下一張用的不是忍術就失效。</li><li>超過 300 回合算平手。</li></ul>`);
+// ===== 連線：房間只存亂數種子與雙方的選擇 =====
+let nst='';const bad='請確認雙方的網路，以及建房的人還開著頁面。';
+function note(t){if(t){$('nn').textContent=t;return}const web=/^http/.test(location.protocol);
+ $('nn').innerHTML=`房號 <span class="code"></span>${web?'<br><button id="inv">複製邀請連結</button>':''}<br><span id="nst"></span>`;$('nn').querySelector('.code').textContent=G.room;$('nst').textContent=nst;
+ if(web)$('inv').onclick=async()=>{const u=location.href.split('#')[0]+'#room-'+G.room;try{await navigator.clipboard.writeText(u);$('inv').textContent='已複製'}catch{$('inv').textContent=u}}}
+function leave(){if(unsub){try{unsub()}catch{}unsub=null}}
+async function push(o){if(!db)return;try{await db.doc('sng/'+G.room).update(o)}catch{msg='沒有送出，請再試一次。'+bad;if(last)take(last);else draw()}}
+function take(d){if(G?.mode!=='net'||!Number.isInteger(d.seed)||!Array.isArray(d.acts))return;last=d;const no=+d.no||0;if(no===G.no&&d.acts.length<G.acts.length&&!msg)return;
+ const grow=no===G.no&&d.seed===G.seed&&d.acts.length>=G.acts.length&&G.acts.every((a,i)=>a===d.acts[i]);
+ if(grow&&d.acts.length===G.acts.length&&G.joined===!!d.joined&&(d.res??-1)===G.res)return;
+ G.no=no;G.seed=d.seed;G.res=d.res===0||d.res===1?d.res:-1;G.joined=!!d.joined;
+ if(grow&&E){for(const a of d.acts.slice(G.acts.length))E.ans(String(a).split('.').filter(x=>x!=='').map(Number));sel=[];held=null}
+ G.acts=d.acts.map(String);if(!grow||!E)sync();save();draw()}
+function enter(room,seatNo,d){tick++;busy=0;leave();last=null;msg='';cover=-1;E=null;G={mode:'net',room,you:seatNo,seed:-1,acts:[],res:-1,no:-1,joined:false};store.set('seat.'+room,seatNo);take(d);
+ unsub=db.doc('sng/'+room).onSnapshot(s=>{if(s.exists&&G.room===room)take(s.data())})}
+$('mkr').onclick=async()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',room=Array.from({length:5},()=>A[Math.random()*A.length|0]).join(''),d={seed:seed(),acts:[],res:-1,joined:false,no:0,at:Date.now()};nst='';note('建立房間中…');$('mkr').disabled=true;try{await db.doc('sng/'+room).set(d);enter(room,0,d)}catch{note('建立失敗。'+bad)}$('mkr').disabled=false};
+$('jn').onclick=async()=>{const room=$('rc').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(room.length!==5)return note('請輸入 5 碼房號。');note('連線中…');nst='';
+ try{const s=await db.doc('sng/'+room).get();if(!s.exists)return note('找不到這個房間。');const d=s.data(),m=store.get('seat.'+room);if(m===0||m===1)return enter(room,m,d);if(d.joined)return note('這個房間已經有兩位玩家。');await db.doc('sng/'+room).update({joined:true});enter(room,1,{...d,joined:true})}catch{note('加入失敗。'+bad)}};
+$('rc').onkeydown=e=>{if(e.key==='Enter')$('jn').click()};$('mkr').disabled=$('jn').disabled=true;
+$('lv').value=store.get('lv')||2;const g=store.get('game');let ok=0;if(g&&['ai','hot','net'].includes(g.mode)&&Array.isArray(g.acts)&&Number.isInteger(g.seed)){try{G=g;sync();if(g.mode==='hot'){seat=E.q?E.q.o:0;if(!over())cover=seat}tab(g.mode);draw();ai();ok=1}catch{}}if(!ok){start('ai');tab('ai')}
+(async()=>{if(!window.Peer||!window.RTCPeerConnection)return note('這個瀏覽器不支援連線對戰。');db=PeerNet;PeerNet.status=t=>{nst=t;if($('nst'))$('nst').textContent=t};$('mkr').disabled=$('jn').disabled=false;
+ if(G?.mode==='net'){const g=G;(async()=>{while(G===g&&!unsub){try{const s=await db.doc('sng/'+g.room).get();if(G!==g)return;if(s.exists)return enter(g.room,g.you,s.data())}catch{}if(G!==g)return;nst='連不到對手，重試中…';note();await new Promise(r=>setTimeout(r,3000))}})()}else note('建立房間後把 5 碼房號給對手。對戰中雙方都要開著頁面。');
+ const h=/^#room-([A-Z0-9]{5})$/i.exec(location.hash);if(h&&!(G?.mode==='net'&&G.room===h[1].toUpperCase())){tab('net');$('rc').value=h[1].toUpperCase();$('jn').click()}})();
+window.__sng={get E(){return E},get G(){return G}};
+}
+</script></body></html>

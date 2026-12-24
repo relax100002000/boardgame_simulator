@@ -1,0 +1,56 @@
+// 依官方 Q&A 與卡面設計的規則測試
+const{SN,DB}=require('../engine.js'),A=require('assert');let n=0;
+// 建立固定局面：先完成選忍者，再直接改寫場面
+function mk(cfg={}){let seed=1,E;do{E=new SN.Eng(seed++);const ks=Object.keys(DB.D);for(const k of cfg.sh||['aoi','raika','aoi','raika']){const i=E.q.opts.findIndex(v=>v.k===k);E.ans([i])}}while(E.s.first!==0);
+ const s=E.s,add=(k,o)=>{s.k.push(k);s.own.push(o);return s.k.length-1};s.add=add;
+ for(const o of[0,1]){const P=s.P[o];P.hand=[];P.disc=[];P.res=[add('maki',o),add('maki',o)];P.deck=[...Array(10)].map(()=>add('kageuchi',o));for(const L of P.col)L.ot=[]}
+ E.put=(o,c,z,k,x={})=>{const i=add(k,o),L=s.P[o].col[c];if(z==='mana')L.mana.push(i);if(z==='set')L.set={i,t:0,...x};if(z==='ot')L.ot.push({i,rest:!!x.rest});return i};
+ E.give=(o,z,k)=>{const i=add(k,o);z==='top'?s.P[o].deck.unshift(i):s.P[o][z].push(i);return i};
+ E.re=()=>{E.q.opts.splice(0,1e9,...SN.moves(s,0))};
+ E.do=f=>{if(E.q?.tag==='main')E.re();const k=E.q.opts.findIndex(f);A(k>=0,'找不到選項 '+E.q.tag);A(E.ans([k]))};
+ E.many=f=>A(E.ans(E.q.opts.map((v,k)=>[v,k]).filter(([v])=>f(v)).map(v=>v[1])));
+ E.has=f=>{E.re();return E.q.opts.some(f)};
+ return E}
+const t=(name,f)=>{try{f();n++}catch(e){console.log('失敗：'+name);throw e}};
+const M=(E,o,c,k)=>{for(let i=0;i<k;i++)E.put(o,c,'mana','kageuchi')};
+t('忍術當回合可用、隨從要等下回合',()=>{const E=mk();M(E,0,0,3);M(E,0,1,3);const j=E.give(0,'hand','kageuchi'),o=E.give(0,'hand','shiranui');E.do(m=>m.a==='set'&&m.i===j&&m.c===0);E.do(m=>m.a==='set'&&m.i===o&&m.c===1);A(E.has(m=>m.a==='use'&&m.i===j));A(!E.has(m=>m.a==='use'&&m.i===o))});
+t('能量每回合最多 2 張，卷軸不能當能量或棄掉',()=>{const E=mk();const m0=E.give(0,'hand','maki');for(let i=0;i<3;i++)E.give(0,'hand','kageuchi');A(!E.has(m=>m.a==='mana'&&m.i===m0));E.do(m=>m.a==='mana');E.do(m=>m.a==='mana');A(!E.has(m=>m.a==='mana'));A(!E.has(m=>m.a==='atk'))});
+t('攻擊蓋牌變成同列能量；防禦會橫置',()=>{const E=mk();M(E,0,0,2);E.put(0,0,'set','kageuchi');const x=E.put(1,2,'set','kooni');E.put(1,2,'ot','bakedanuki');E.do(m=>m.a==='use');E.do(v=>v.z==='set');A.equal(E.q.tag,'block');A.equal(E.q.o,1);E.do(v=>v.y);A(E.s.P[1].col[2].set);A(E.s.P[1].col[2].ot[0].rest);E.put(0,0,'set','kageuchi');E.do(m=>m.a==='use');E.do(v=>v.z==='set');A(E.s.P[1].col[2].mana.includes(x))});
+t('攻擊牌堆沒中放到底，太刀鼬改為棄掉',()=>{const E=mk();M(E,0,0,4);const a=E.give(1,'top','kooni');E.put(0,0,'set','kageuchi');E.do(m=>m.a==='use');E.do(v=>v.z==='deck');A.equal(E.s.P[1].deck.at(-1),a);E.put(0,1,'ot','tachi');E.do(m=>m.a==='act');const b=E.give(1,'top','kooni');E.put(0,0,'set','kageuchi');E.do(m=>m.a==='use');E.do(v=>v.z==='deck');A(E.s.P[1].disc.includes(b))});
+t('伐影用後除外；暗中行事改為棄牌',()=>{const E=mk();M(E,0,0,2);const a=E.put(0,0,'set','kageuchi');E.do(m=>m.a==='use');E.do(v=>v.z==='deck');A(E.s.P[0].ex.includes(a));E.put(0,0,'set','urakosaku');E.do(m=>m.a==='use');const b=E.put(0,0,'set','kageuchi');E.do(m=>m.a==='use');E.do(v=>v.z==='deck');A(E.s.P[0].disc.includes(b))});
+t('暗中行事時，貓又「除外」的條件仍算達成',()=>{const E=mk();M(E,0,0,2);E.put(0,0,'set','urakosaku');E.do(m=>m.a==='use');E.give(1,'hand','kooni');const c=E.put(0,1,'ot','nekomata');E.do(m=>m.a==='act'&&m.fox);A(E.s.P[0].disc.includes(c));A(E.log.some(l=>/攻擊手牌/.test(l[2])))});
+t('影縛不能選忍者',()=>{const E=mk();E.put(0,1,'ot','raika');E.put(1,1,'ot','aoi');E.do(m=>m.a==='yang');A(!E.s.P[1].col[1].ot[0].rest)});
+t('怪化狸登場抽 1，並可立刻休息再抽 1',()=>{const E=mk();M(E,0,0,2);E.put(0,0,'set','bakedanuki');E.do(m=>m.a==='use');E.do(v=>v.c===3);A.equal(E.s.P[0].hand.length,1);E.do(m=>m.a==='act');A.equal(E.s.P[0].hand.length,2)});
+t('速射：牌堆剩 1 張時先重組再繼續',()=>{const E=mk();E.put(0,1,'ot','rin');E.s.P[0].deck.splice(1);E.give(0,'disc','kooni');E.give(0,'disc','kooni');E.do(m=>m.a==='yang');A.equal(E.s.P[0].res.length,1);A.equal(E.q.tag,'target')});
+t('燒掉的卷軸在效果結束後洗回',()=>{const E=mk();E.put(0,1,'ot','rin');const a=E.give(0,'top','maki');E.do(m=>m.a==='yang');A(E.s.P[0].disc.includes(a));E.do(v=>v.z==='deck');A(E.s.P[0].deck.includes(a))});
+t('不知火的消耗減少可疊加，也影響下一張不知火的條件',()=>{const E=mk();M(E,0,0,3);E.put(0,0,'ot','shiranui');E.put(0,0,'ot','shiranui');E.do(m=>m.a==='act');A.equal(E.q.tag,'target');E.do(v=>v.z==='deck');A.equal(E.s.P[0].col[0].mana.length,1);A(E.has(m=>m.a==='act'));E.do(m=>m.a==='act');E.do(v=>v.z==='deck');A.equal(E.s.P[0].col[0].mana.length,0);A.equal(E.s.T.low,2)});
+t('卷軸被奪走，場上的煙煙羅除外、手牌的不會',()=>{const E=mk();M(E,0,0,2);E.give(1,'top','maki');const a=E.put(1,0,'ot','enenra'),b=E.give(1,'hand','enenra');E.put(0,0,'set','kageuchi');E.do(m=>m.a==='use');E.do(v=>v.z==='deck');A(E.s.P[1].ex.includes(a));A(E.s.P[1].hand.includes(b));A.equal(E.s.P[0].got.length,1)});
+t('奪得 3 張立刻獲勝',()=>{const E=mk();M(E,0,0,4);E.s.P[0].got=[E.give(1,'ex','maki'),E.give(1,'ex','maki')];E.give(1,'top','maki');E.put(0,0,'set','gogyou');E.do(m=>m.a==='use');if(E.q.tag==='pay')E.ans([0,1]);E.do(v=>v.z==='deck');A.equal(E.s.win,0)});
+t('祈禱可以和自己以外的蓋牌交換，本身照樣棄掉',()=>{const E=mk();M(E,0,0,1);const k=E.put(0,0,'set','kitou'),b=E.put(0,2,'set','kooni');E.do(m=>m.a==='use'&&m.i===k);E.do(v=>v.c===0);E.do(v=>v.c===2);A.equal(E.s.P[0].col[0].set.i,b);A.equal(E.s.P[0].col[2].set,null);A(E.s.P[0].disc.includes(k))});
+t('已休息的九尾不能用除外發動',()=>{const E=mk();E.put(0,0,'ot','kyuubi',{rest:true});A(!E.has(m=>m.a==='act'))});
+t('森林的預兆：手牌 0 張不能發動',()=>{const E=mk();E.put(0,1,'ot','nui');A(!E.has(m=>m.a==='yang'));E.give(0,'hand','kooni');A(E.has(m=>m.a==='yang'))});
+t('天惠每回合 1 次；牌堆剩 1 張時發動中的天惠不洗進去',()=>{const E=mk();M(E,0,0,1);E.s.P[0].deck.splice(1);E.give(0,'disc','kooni');E.give(0,'disc','kooni');const a=E.put(0,0,'set','tenkei');E.do(m=>m.a==='use');A(E.s.P[0].disc.includes(a));E.put(0,0,'set','tenkei');A(!E.has(m=>m.a==='use'))});
+t('天惠：牌堆剩 2 張時，天惠會洗進新牌堆',()=>{const E=mk();M(E,0,0,1);E.s.P[0].deck.splice(2);const a=E.put(0,0,'set','tenkei');E.do(m=>m.a==='use');A(E.s.P[0].deck.includes(a))});
+t('小鬼讓隨從發動條件的消耗也 -1，可疊加',()=>{const E=mk();E.put(0,0,'ot','kooni');E.put(0,0,'ot','kooni');E.put(0,1,'ot','shuten');M(E,0,1,2);A(!E.has(m=>m.a==='act'&&E.s.k[m.i]==='shuten'));E.do(m=>m.a==='act');E.do(m=>m.a==='act');A(E.has(m=>m.a==='act'&&E.s.k[m.i]==='shuten'))});
+t('茨姬童子換上來的在同列、休息',()=>{const E=mk();E.put(0,2,'ot','kooni');E.put(0,0,'ot','ibaraki');const a=E.put(0,0,'mana','kooni');E.do(m=>m.a==='act'&&m.c===0);const u=E.s.P[0].col[0].ot;A.equal(u.length,1);A.equal(u[0].i,a);A(u[0].rest)});
+t('天邪鬼只能在同一方移動',()=>{const E=mk();E.put(0,0,'ot','amanojaku');const a=E.put(1,0,'mana','kooni');E.do(m=>m.a==='act');E.do(v=>v.c===3);A(E.s.P[1].col[3].mana.includes(a))});
+t('連斬減少下一張要求 3 以上的忍術，中間用了別的卡就失效',()=>{let E=mk();M(E,0,0,3);E.put(0,0,'set','renzoku');E.do(m=>m.a==='use');E.do(v=>v.z==='deck');M(E,0,0,0);A.equal(E.s.P[0].col[0].mana.length,2);E.put(0,0,'set','renzoku');A(E.has(m=>m.a==='use'));E.put(0,1,'ot','kooni');E.do(m=>m.a==='act');A(!E.has(m=>m.a==='use'))});
+t('連斬看印刷要求：要求 2 的忍術不減',()=>{const E=mk();M(E,0,0,3);E.put(0,0,'set','renzoku');E.do(m=>m.a==='use');E.do(v=>v.z==='deck');A.equal(SN.cost(E.s,'hakke'),2);A.equal(SN.cost(E.s,'iai'),3)});
+t('集中和其他減少可疊加，不低於 0',()=>{const E=mk();E.put(0,1,'ot','aoi');E.put(0,2,'ot','kooni');E.do(m=>m.a==='act');E.do(m=>m.a==='yang');A.equal(SN.rel(E.s,'renzoku'),0);A.equal(SN.rel(E.s,'iai'),0);A.equal(SN.cost(E.s,'renzoku'),2)});
+t('一本踏鞴可棄卷軸，立刻洗回',()=>{const E=mk();E.put(0,0,'ot','tatara');const a=E.give(0,'hand','maki');E.do(m=>m.a==='act');E.do(v=>v.i===a);A(E.s.P[0].deck.includes(a))});
+t('收刀用過後，真言展開翻到收刀沒有效果，兩張都棄掉',()=>{const E=mk();M(E,0,0,2);E.put(0,0,'set','noutou');E.do(m=>m.a==='use');const a=E.give(0,'top','noutou'),b=E.put(0,0,'set','shingon');E.do(m=>m.a==='use');A.equal(E.q.tag,'main');A(E.s.P[0].disc.includes(a)&&E.s.P[0].disc.includes(b))});
+t('旋風：牌堆不足 3 張只看現有的，不重組',()=>{const E=mk();E.put(0,1,'ot','yae');E.s.P[0].deck.splice(2);E.do(m=>m.a==='yang');A.equal(E.q.opts.length,2);E.ans([0]);A.equal(E.s.P[0].res.length,2);A.equal(E.s.P[0].deck.length,1)});
+t('神通力棄茨姬童子只能抽 2 張',()=>{const E=mk();M(E,0,0,2);E.give(0,'hand','ibaraki');E.put(0,0,'set','jintsuu');E.do(m=>m.a==='use');A.equal(E.q.tag,'main');A.equal(E.s.P[0].hand.length,2)});
+t('九羅魔天狗：對手隨從區滿了仍可攻擊',()=>{const E=mk();for(let c=0;c<4;c++)E.put(1,c,'ot',['kooni','gaki','shuten','aoi'][c]);M(E,0,0,2);E.put(0,0,'ot','kurama');E.do(m=>m.a==='act');A.equal(E.q.tag,'target')});
+t('跳梁跋扈：牌堆沒有符合的隨從也能發動',()=>{const E=mk();M(E,0,0,3);const a=E.put(0,0,'set','misa');E.do(m=>m.a==='use');A(E.s.P[0].disc.includes(a))});
+t('百器夜行：換上來是休息，疊放的同名卡全部棄掉',()=>{const E=mk();M(E,0,0,2);const a=E.put(0,1,'ot','bakedanuki'),b=E.put(0,1,'ot','bakedanuki'),c=E.give(0,'disc','kodama');E.put(0,0,'set','hyakki');E.do(m=>m.a==='use');if(E.q.tag==='pay')E.ans([0]);E.ans([0]);const u=E.s.P[0].col[1].ot;A.equal(u.length,1);A.equal(u[0].i,c);A(u[0].rest);A(E.s.P[0].disc.includes(a)&&E.s.P[0].disc.includes(b))});
+t('毛羽毛現公開的手牌也棄掉',()=>{const E=mk();M(E,0,0,2);E.put(0,0,'ot','keukegen');const a=E.give(1,'hand','kooni');E.do(m=>m.a==='act');E.do(v=>v.z==='hand');A(E.s.P[1].disc.includes(a))});
+t('瀨斗大將不能防禦，也不能用卷軸登場',()=>{const E=mk();M(E,0,0,1);E.put(0,0,'ot','seto');E.put(1,0,'ot','kooni');const a=E.put(1,0,'set','gaki');E.do(m=>m.a==='act');E.do(v=>v.z==='set');A(E.s.P[1].disc.includes(a));M(E,0,1,3);const h=E.give(0,'hand','seto');E.put(0,1,'set','maki');E.do(m=>m.a==='use');A(E.s.P[0].hand.includes(h))});
+t('真言・臨界借用伐影，被除外的是蘆亞 卑嗣',()=>{const E=mk();M(E,0,0,3);const a=E.give(0,'disc','kageuchi'),b=E.put(0,0,'set','hitsugi');E.do(m=>m.a==='use');if(E.q.tag==='spell')E.ans([0]);E.do(v=>v.z==='deck');A(E.s.P[0].ex.includes(b));A(E.s.P[0].disc.includes(a))});
+t('真言展開翻到真言展開，會再翻一張',()=>{const E=mk();M(E,0,0,2);const c=E.give(0,'top','kooni');const a=E.give(0,'top','shingon');E.put(0,0,'set','shingon');E.do(m=>m.a==='use');A(E.s.P[0].hand.includes(c));A(E.s.P[0].disc.includes(a))});
+t('卷軸：抽 3 張、可召喚 1 張、洗回牌堆',()=>{const E=mk();M(E,0,0,3);const h=E.give(0,'hand','shuten'),m=E.put(0,0,'set','maki');E.do(v=>v.a==='use');E.do(v=>v.i===h);E.do(v=>v.c===1);A.equal(E.s.P[0].col[1].ot[0].i,h);A(E.s.P[0].deck.includes(m));A.equal(E.s.P[0].hand.length,3)});
+t('大顯鬼通可發動本回合蓋的卷軸',()=>{const E=mk();M(E,0,0,4);const m=E.put(0,1,'set','maki',{t:E.s.turn});E.put(0,0,'set','kiki');E.do(v=>v.a==='use'&&v.c===0);if(E.q.tag==='pay')E.ans([0,1]);A(E.s.P[0].deck.includes(m));A.equal(E.s.P[0].col[1].set,null)});
+t('隨從區滿了可棄掉舊卡（含忍者）換上新卡',()=>{const E=mk();['aoi','kooni','gaki','shuten'].forEach((k,c)=>E.put(0,c,'ot',k));M(E,0,0,2);const a=E.put(0,0,'set','shiranui');E.do(m=>m.a==='use');A.equal(E.q.opts.length,4);E.do(v=>v.c===0);A.equal(E.s.P[0].col[0].ot[0].i,a)});
+t('備用卷軸用完後牌堆再空就落敗',()=>{const E=mk();M(E,0,0,1);E.s.P[0].res=[];E.s.P[0].deck.splice(2);E.put(0,0,'set','tenkei');E.do(m=>m.a==='use');A.equal(E.s.win,1)});
+t('回合結束補到 4 張',()=>{const E=mk();E.give(0,'hand','kooni');E.do(m=>m.a==='end');A.equal(E.s.P[0].hand.length,4);A.equal(E.q.o,1)});
+console.log(n+' 項規則測試通過');
