@@ -115,9 +115,10 @@ document.getElementById('games').innerHTML = GAMES.map(function(g){
     if(/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)){
       s=['用 Safari 開啟這一頁','點「分享」按鈕（方框加向上箭頭）','選「加入主畫面」，再點「新增」']; n='';
     }else if(/Android/.test(ua)){
-      s=['用 Chrome 開啟這一頁','點右上角的「⋮」選單','選「安裝應用程式」或「加到主畫面」']; n='找不到這個選項時，可能已經安裝過了，請到應用程式列表找。';
+      s=['用 Chrome 開啟這一頁','點右上角的「⋮」選單','選「安裝應用程式」或「加到主畫面」']; n='已裝 Card Search 時也請用這個方式。找不到選項時，可能已經安裝過了，請到應用程式列表找。';
     }else{
-      s=['用 Chrome 或 Edge 開啟這一頁','點網址列右側的「安裝」圖示']; n='沒有圖示時，可能已經安裝過了。';
+      s=['用 Chrome 或 Edge 開啟這一頁','點網址列右側的「安裝」圖示','沒有圖示時，從右上角選單安裝。Chrome：「投放、儲存及分享」→「安裝網頁應用程式」；Edge：「應用程式」→「安裝此網站為應用程式」'];
+      n='這台電腦已裝 Card Search 時，不會自動跳出安裝視窗，請用選單安裝。macOS Safari 可用「檔案」→「加入 Dock」。';
     }
     dlg.querySelector('ol').innerHTML=s.map(function(x){return '<li>'+x+'</li>';}).join('');
     dlg.querySelector('p').textContent=n; dlg.showModal();
