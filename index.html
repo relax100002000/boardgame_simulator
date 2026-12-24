@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>桌遊模擬器</title>
+<meta name="description" content="線上桌遊模擬器入口：惨劇RoopeR、Blade Rondo、詭鎮奇談 卡牌版、Blood Recall、忍尾將棋">
+<meta name="theme-color" content="#174a3a">
+<link rel="icon" href="icon.png">
+<style>
+  :root{--bg:#edf2ef;--card:#fff;--text:#16251f;--sub:#566860;--line:#d5dfda;--accent:#17694f;--on:#fff;--felt:#174a3a}
+  @media (prefers-color-scheme:dark){:root{--bg:#0f1815;--card:#192521;--text:#e8f0ec;--sub:#9db0a7;--line:#2b3b35;--accent:#f0b04a;--on:#22180a;--felt:#123b2e}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.5;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+  a:focus-visible{outline:3px solid #f0b04a;outline-offset:2px}
+  header{background:var(--felt);color:#fff;padding:calc(18px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 18px calc(16px + env(safe-area-inset-left))}
+  .bar{max-width:1068px;margin:0 auto;display:flex;align-items:center;gap:12px}
+  .bar img{width:48px;height:48px;border-radius:11px;flex:none}
+  h1{margin:0;font-size:22px;line-height:1.25}
+  .bar p{margin:2px 0 0;font-size:14px;color:#c6dbd2}
+  main{max-width:1100px;margin:0 auto;padding:18px calc(16px + env(safe-area-inset-right)) 24px calc(16px + env(safe-area-inset-left));display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:16px}
+  .game{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+  .cover{display:flex;align-items:center;gap:14px;padding:16px;color:#fff;text-decoration:none}
+  .cover svg{width:60px;height:60px;flex:none}
+  .cover h2{margin:0;font-size:20px;line-height:1.3}
+  .cover span{font-size:13px;opacity:.85}
+  .body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:12px;flex:1}
+  .body p{margin:0;font-size:15px}
+  dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+  dt{color:var(--sub)} dd{margin:0}
+  .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+  .links a{flex:1 1 120px;min-height:46px;display:flex;align-items:center;justify-content:center;padding:0 14px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);text-decoration:none;font-size:15px;font-weight:600}
+  .links a.main{background:var(--accent);color:var(--on)}
+  @media (hover:hover){.links a:hover{filter:brightness(1.08)}}
+  footer{max-width:1068px;margin:0 auto;padding:0 16px calc(28px + env(safe-area-inset-bottom));color:var(--sub);font-size:13px}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <img src="icon.png" alt="">
+  <div><h1>桌遊模擬器</h1><p id="count"></p></div>
+</div></header>
+<main id="games"></main>
+<noscript><p style="padding:16px">請開啟 JavaScript，或直接前往：<a href="TRAGEDY_LOOPER_sim/index.html">惨劇RoopeR</a>、<a href="blade_rondo/index.html">Blade Rondo</a>、<a href="ARKHAM_LCG_deckeditor/index.html">詭鎮奇談</a>、<a href="Bloodcall_sim/index.html">Blood Recall</a>、<a href="Shinobi_sim/index.html">忍尾將棋</a></p></noscript>
+<footer>非官方愛好者作品，各遊戲著作權屬原權利人所有。</footer>
+
+<script>
+/* 新增桌遊：在這裡加一筆即可（links 第一個是主要按鈕） */
+var GAMES = [
+  { name:'惨劇RoopeR', sub:'Tragedy Looper｜BakaFire Party', color:'#6b1f3d',
+    icon:'<path d="M50 32a18 18 0 1 0-5 13"/><path d="M52 22v11H41"/><path d="M32 22v11l7 4"/>',
+    desc:'在輪迴中推理脚本、阻止惨劇。收錄 8 個惨劇セット與角色 35 人。',
+    players:'1～4 人', mode:'單人對 AI、同機、連線',
+    links:[['開始遊戲','TRAGEDY_LOOPER_sim/index.html']] },
+  { name:'Blade Rondo', sub:'劍之輪舞曲｜Domina Games', color:'#1f3f77',
+    icon:'<path d="M14 14l27 27M50 14L23 41"/><path d="M37 47l10-10M27 47L17 37"/><path d="M43 43l7 7M21 43l-7 7"/>',
+    desc:'選 7 張牌的雙人劍戟對決。用 4 碼房號就能和朋友對戰。',
+    players:'2 人', mode:'連線（需要網路）',
+    links:[['開始對戰','blade_rondo/index.html']] },
+  { name:'詭鎮奇談 卡牌版', sub:'Arkham Horror: The Card Game｜Revised Core', color:'#2f5440',
+    icon:'<path d="M8 32c8-13 16-18 24-18s16 5 24 18c-8 13-16 18-24 18S16 45 8 32z"/><circle cx="32" cy="32" r="9"/><path d="M32 27v10"/>',
+    desc:'先組調查員牌組，再到手動盤面進行強化核心的 3 個劇本。',
+    players:'1～4 人', mode:'單人、連線合作',
+    links:[['模擬器','ARKHAM_LCG_deckeditor/simulator.html'],['組牌器','ARKHAM_LCG_deckeditor/index.html']] },
+  { name:'Blood Recall', sub:'ブラッドリコール｜シエラゲームズ', color:'#8a1c28',
+    icon:'<path d="M32 8c9 13 16 21 16 31a16 16 0 0 1-32 0c0-10 7-18 16-31z"/><path d="M24 40a8 8 0 0 0 8 8"/>',
+    desc:'流出的血就是買卡的資源。雙人牌組構築對戰，收錄基本版與擴充「最期の詩」。',
+    players:'1～2 人', mode:'單人對電腦、同機、連線',
+    links:[['開始遊戲','Bloodcall_sim/index.html']] },
+  { name:'忍尾將棋', sub:'忍尾将棋 Shinobi Shogi｜遊陽ゲームズ', color:'#5a2a72',
+    icon:'<path d="M32 8l18 10 4 38H10l4-38z"/><path d="M32 24l4 9 9 4-9 4-4 9-4-9-9-4 9-4z"/>',
+    desc:'在 3×4 棋盤上伏面藏起身分的小將棋。收錄基本與 3 套擴充，共四套駒。',
+    players:'1～2 人', mode:'單人對電腦、同機、連線',
+    links:[['開始遊戲','Shinobi_sim/index.html']] },
+  { name:'忍者之儀', sub:'シノビノギ Shinobi no Gi｜Wablues', color:'#2b3a63',
+    icon:'<path d="M18 14h28a5 5 0 0 1 0 10H18a5 5 0 0 1 0-10z"/><path d="M20 24v26M44 24v26"/><path d="M18 50h28"/><path d="M28 33h8M28 41h8"/>',
+    desc:'從 9 位忍者選 2 位組隊，找出並奪走對手藏起來的 3 張秘傳卷軸。',
+    players:'1～2 人', mode:'連線、單人對電腦、同機',
+    links:[['開始遊戲','ShinobiNoGi_sim/index.html']] }
+];
+document.getElementById('count').textContent = '目前支援 ' + GAMES.length + ' 款桌遊';
+document.getElementById('games').innerHTML = GAMES.map(function(g){
+  return '<article class="game"><a class="cover" style="background:'+g.color+'" href="'+g.links[0][1]+'">'
+    +'<svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+g.icon+'</svg>'
+    +'<div><h2>'+g.name+'</h2><span>'+g.sub+'</span></div></a>'
+    +'<div class="body"><p>'+g.desc+'</p><dl><dt>人數</dt><dd>'+g.players+'</dd><dt>模式</dt><dd>'+g.mode+'</dd></dl>'
+    +'<div class="links">'+g.links.map(function(l,i){return '<a'+(i?'':' class="main"')+' href="'+l[1]+'">'+l[0]+'</a>';}).join('')+'</div></div></article>';
+}).join('');
+</script>
+</body>
+</html>
