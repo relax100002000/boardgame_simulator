@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blood Recall 對戰模擬器</title>
+<meta name="claude:search" content="BLOOD RECALL（ブラッドリコール）的非官方線上對戰模擬器。兩人對戰的牌組構築卡牌遊戲，受傷流出的血就是買卡的資源。可以對電腦、同機雙人或用房號連線，收錄基本版與擴充「最期の詩」。暗紅色桌面，骨白色卡片，附卡表與規則說明。">
+<style>
+:root{color-scheme:dark;--bg:#4a0d16;--deep:#22060b;--pan:#350a12;--line:#8a3a45;--ink:#fbeee6;--dim:#dcb3ab;--bone:#f3e6d6;--bk:#2a0c10;--red:#e5404b;--gold:#f3c9a5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,.s{font-family:"Shippori Mincho","Noto Serif TC","PMingLiU",serif}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:6px;background:var(--pan);cursor:pointer}
+button:hover:not(:disabled){background:#5d1722}button:disabled{opacity:.45;cursor:default}
+.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}.go:hover:not(:disabled){background:#c42f3a}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}[hidden]{display:none!important}
+.w{max-width:1240px;margin:auto;padding:0 16px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+</head><body>
+<style>
+.top{background:var(--deep);padding:12px 0}.top .w{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+h1{margin:0;font-size:32px;line-height:1.05;font-weight:800}.top span{font-size:14px;color:var(--dim)}
+.play{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;padding:14px 16px 32px;align-items:start}
+.pl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center;background:var(--deep);border-radius:10px;padding:8px 14px}
+.pl.now{box-shadow:0 0 0 2px var(--gold)}
+.jin{font-size:20px;font-weight:800;line-height:1.2}.jin small{display:block;font:400 13px/1.4 "Zen Kaku Gothic New",sans-serif;color:var(--dim)}
+.life{display:flex;gap:2px;align-items:center}.life i{flex:1;max-width:20px;height:18px;border-radius:50% 50% 50% 50%/65% 65% 38% 38%;background:var(--red)}.life i.lo{background:#ff8b5e}.life i.no{background:#4a1a22}.life b{font-size:24px;margin-left:8px;line-height:1;min-width:30px}
+.zs{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;color:var(--dim)}.zs b{color:var(--ink);font-size:16px}.zs button{min-height:32px;padding:0 8px;font-size:14px}
+.ab{grid-column:1/-1;font-size:14px;color:var(--dim)}
+.fd{display:flex;flex-wrap:wrap;gap:6px;min-height:58px;padding:8px 0;align-items:center}
+.sum{font-size:14px;color:var(--dim);width:58px;line-height:1.2}.sum b{display:block;font-size:28px;color:var(--gold);line-height:1}
+.m{min-height:44px;padding:4px 10px;border:0;border-left:7px solid var(--c);border-radius:5px;background:var(--bone);color:var(--bk);text-align:left;font-size:14px;line-height:1.25}.m:hover:not(:disabled){background:#fff}.m b{color:#b01722}
+.card{position:relative;display:flex;flex-direction:column;width:128px;min-height:138px;padding:0 0 8px;border:0;border-radius:8px;background:var(--bone);color:var(--bk);text-align:left;overflow:hidden;flex:none;line-height:1.35;justify-content:flex-start}
+.card:hover:not(:disabled){background:#fff;transform:translateY(-3px)}.card:disabled{opacity:1}
+.card .h{background:var(--c);color:#fff;padding:4px 8px;font-size:13px;display:flex;justify-content:space-between;font-weight:700}
+.card .n{padding:6px 8px 2px;font-weight:800;font-size:15px;line-height:1.25}.card .x{padding:0 8px;font-size:13px}.card .a{margin:auto 8px 0;color:#b01722;font-weight:700;font-size:14px}
+.card.can{box-shadow:0 0 0 3px var(--gold)}.card.dimm{opacity:.62!important}.card.on{box-shadow:0 0 0 4px var(--red)}
+.lane{display:flex;gap:8px;overflow-x:auto;padding:5px 4px 8px}
+.mkt{background:#390a12;border-radius:10px;padding:6px 10px;margin:4px 0}.mkt p{margin:0;font-size:14px;color:var(--dim)}
+.act{background:var(--deep);border:2px solid var(--line);border-radius:10px;padding:10px 14px;margin:4px 0 8px;position:sticky;bottom:6px;z-index:5}.act.me{border-color:var(--gold)}
+.act p{margin:0 0 8px;font-weight:700}.act p small{font-weight:400;color:var(--dim);margin-left:8px;font-size:14px}.act p:last-child{margin:0}
+.side>div{background:var(--pan);border-radius:10px;padding:12px 14px;margin-bottom:12px}.side h3{margin:0 0 8px;font-size:16px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:8px}.seg button{padding:4px 2px;font-size:15px}.seg [aria-pressed=true]{background:var(--bone);color:var(--bk);font-weight:700}
+select,input{min-height:44px;background:var(--deep);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:16px;width:100%;margin-bottom:8px}input{text-transform:uppercase;width:112px;margin:0}
+.log{max-height:340px;overflow:auto;font-size:14px;line-height:1.5;margin:0;padding:0;list-style:none}.log li.r{color:var(--gold);margin-top:6px}.log .o0{color:#ffb3a8}.log .o1{color:#b9d3ff}
+.note{font-size:14px;color:var(--dim);margin:8px 0 0}.code{font-size:28px;font-weight:700;letter-spacing:.12em;color:var(--gold)}
+.cover{position:fixed;inset:0;z-index:20;background:var(--deep);display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;font-size:22px;padding:20px}
+dialog{background:var(--deep);color:var(--ink);border:2px solid var(--line);border-radius:12px;max-width:760px;width:calc(100% - 24px);max-height:80vh;overflow:auto}dialog::backdrop{background:#000a}
+@media(max-width:900px){.play{grid-template-columns:minmax(0,1fr);padding:10px 10px 24px}.card{width:118px}.pl{grid-template-columns:minmax(0,1fr)}h1{font-size:27px}}
+</style>
+<div class="top"><div class="w"><h1>BLOOD RECALL</h1><span>非官方對戰模擬器。原作：シエラゲームズ／幻想遊戯団</span></div></div>
+<main class="w play"><div>
+<div class="pl" id="p1"></div><div class="fd" id="f1"></div>
+<div class="mkt"><p id="mh"></p><div class="lane" id="mk"></div></div>
+<div class="fd" id="f0"></div><div class="pl" id="p0"></div>
+<div class="lane" id="hand"></div><div class="act" id="act" aria-live="polite"></div>
+</div>
+<div class="side">
+<div><h3>開新局</h3><div class="seg" id="seg"><button data-m="ai">對電腦</button><button data-m="hot">同機雙人</button><button data-m="net">連線</button></div>
+<select id="ext" aria-label="卡池"><option value="0">基本版</option><option value="1">基本版＋最期の詩</option></select>
+<div data-f="ai"><select id="lv" aria-label="電腦強度"><option value="1">電腦：入門</option><option value="2" selected>電腦：普通</option><option value="3">電腦：高手</option></select><button class="go" id="gai">開始</button></div>
+<div data-f="hot" hidden><button class="go" id="ghot">開始</button><p class="note">換人操作時會遮住畫面。</p></div>
+<div data-f="net" hidden><div class="row"><button class="go" id="mkr">建立房間</button><input id="rc" maxlength="5" placeholder="房號" aria-label="房號" autocomplete="off"><button id="jn">加入</button></div><p class="note" id="nn">連線功能載入中…</p></div>
+<div class="row" style="margin-top:8px"><button id="undo">悔棋</button><button id="res">投降</button></div></div>
+<div><h3>對戰紀錄</h3><ul class="log" id="log" tabindex="0"></ul></div>
+</div></main>
+<div class="cover" id="cover" hidden></div><dialog id="dlg"></dialog>
+<style>
+.ref{background:var(--bone);color:var(--bk);padding:36px 0 48px}.ref h2{font-size:28px;margin:0 0 12px;line-height:1.2}.ref h3{margin:22px 0 8px;font-size:18px}
+.gr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.gr h3{margin-top:0}.gr ul{margin:0;padding-left:1.2em}
+.tb{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px 18px;font-size:15px;line-height:1.45}.tb div{border-left:6px solid var(--c);padding-left:10px}.tb b{display:block}
+.jt{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;font-size:15px;line-height:1.5}.jt div{background:#fff8ef;border-top:6px solid var(--c);border-radius:6px;padding:10px 14px}.jt b{font-size:17px}
+@media(max-width:800px){.gr{grid-template-columns:minmax(0,1fr);gap:14px}}
+</style>
+<section class="ref"><div class="w"><h2>先流血，再買卡</h2>
+<div class="gr"><div><h3>一回合怎麼走</h3><ul><li>先手、後手各走一次主要階段，接著血戰，最後清理。</li><li>手牌一定要全部打出才能結束回合。血也不會留到下回合，只有血戰和清理受的傷會。</li><li>每回合可自傷一次：受傷得到血，並發動人器效果。</li></ul></div>
+<div><h3>血継與血廻</h3><ul><li>血継是每回合可用的次數，用來想起（付血買公開的卡，直接放上場）或強化。</li><li>強化：2 張同名術技從手牌送進血廻，換 1 張高一段的進手牌。擴充可用斬撃加赤血換「桜流し」。</li><li>追憶強化：不花血継，1 張就能升一段，原卡進血廻。</li><li>血廻的張數用來支付必殺技，付出的卡永遠離場。</li></ul></div>
+<div><h3>血戰與覺醒</h3><ul><li>比雙方場上攻擊總和，差額就是傷害。造成傷害的人下一輪先手。</li><li>血戰結束時體力 10 以下，人器覺醒。</li><li>紫色卡想起後放到對手牌庫頂。不屈的卡會留在場上。</li></ul></div></div>
+<h3>人器與必殺技</h3><div class="jt" id="rj"></div><h3>想起卡與術技</h3><div class="tb" id="rt"></div>
+<h3>本模擬器的判定</h3><p style="max-width:70ch;margin:0">資料沒寫明的地方這樣處理：攻擊總和最低算 0；【桜花】發動的那次清理就會造成傷害；想起卡之外的術技張數不限，桜流し與ラムダ各 6 張；加入擴充時從七色隨機移除兩色；支付必殺技時自動付出價值最低的卡，【廃滅】則自動選最強的斬術技；牌局超過 150 輪算平手。</p></div></section>
+<script src="engine.js"></script>
+<script src="vendor/peerjs.min.js"></script>
+<script>window.PEER_NET={prefix:'bloodrecall-sim-',keys:['seed','acts','res','no','joined']}</script>
+<script src="net.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),{C,COL,J,B,R}=DB,esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const JC={緋:'#c8323c',桜:'#d9749c',紫:'#7b4bb0',灰:'#7d8792',蒼:'#2f7fc4',藍:'#3b4fa8',黒:'#3a3a42',白:'#b99b62'};
+const cc=d=>d.c?COL[d.c].h:d.k==='斬'?'#8d1f2a':d.k==='血'?'#c22f3f':d.bad?'#5a3d6b':'#a05a6e';
+const store={get(k){try{return JSON.parse(localStorage.getItem('br.'+k))}catch{return null}},set(k,v){try{localStorage.setItem('br.'+k,JSON.stringify(v))}catch{}}};
+let G=null,E=null,sel=[],busy=0,tick=0,cover=-1,seat=0,db=null,unsub=null,last=null,msg='',autoP=0;
+const seed=()=>Math.random()*2**31|0,over=()=>!E.q||G.res>=0,win=()=>G.res>=0?G.res^1:E.s.win;
+const me=()=>G.mode==='hot'?(over()?0:cover>=0?cover:E.q.o):G.you;
+const can=()=>!over()&&!busy&&cover<0&&(G.mode!=='net'||G.joined)&&E.q.o===me();
+const nameOf=o=>G.mode==='hot'?`玩家 ${o+1}`:o===G.you?'你':G.mode==='ai'?'電腦':'對手';
+const save=()=>store.set('game',G);
+const sync=()=>{E=BR.replay(G.seed,G.ext,G.acts);sel=[]};
+function start(mode,o={}){tick++;busy=0;leave();msg='';cover=-1;autoP=0;G={mode,you:0,lv:+$('lv').value,ext:+$('ext').value,seed:seed(),acts:[],res:-1,...o};sync();if(mode==='hot')seat=0;save();draw();ai()}
+function send(a){if(!E.ans(a))return;G.acts.push(a.join('.'));sel=[];msg='';save();
+ if(G.mode==='hot'&&!over()&&E.q.o!==seat){seat=E.q.o;cover=seat;autoP=0}
+ if(G.mode==='net')push({acts:G.acts});draw();ai();
+ if(autoP&&can()&&E.q.t==='main'&&E.s.P[me()].hand.length)setTimeout(()=>{if(autoP&&can()&&E.q.t==='main'&&E.s.P[me()].hand.length)send([0])},260);else autoP=0}
+async function ai(){if(G.mode!=='ai'||over()||E.q.o===G.you)return;const id=++tick;busy=1;draw();await new Promise(r=>setTimeout(r,350));const a=await BR.think(E,G.lv);if(id!==tick)return;busy=0;send(a)}
+// ===== 畫面 =====
+const def=i=>BR.def(E.s,i),bon=i=>E.s.c[i].b;
+const card=(i,cl='',at='')=>{const d=def(i),a=(d.a||0)+bon(i);return`<button class="card ${cl}" style="--c:${cc(d)}" ${at}><span class="h"><span>${d.c?COL[d.c].n:d.s?`段階 ${d.s}`:d.bad?'妨害':'特殊'}</span>${d.cost?`<span>${d.cost} 血</span>`:''}</span><span class="n s">${d.n}</span><span class="x">${d.t}</span>${a?`<span class="a">攻擊 ${a}</span>`:''}</button>`};
+const mini=(i,at='')=>{const d=def(i),a=(d.a||0)+bon(i);return`<button class="m" style="--c:${cc(d)}" ${at} title="${d.t}">${d.n}${a?` <b>${a}</b>`:''}</button>`};
+function draw(){const s=E.s,v=me(),q=E.q,end=over(),mine=can(),setup=s.ph==='setup';
+ for(const k of[0,1]){const o=k?v^1:v,p=s.P[o],hide=setup;const j=p.j&&!hide?J[p.j]:null;
+  $('p'+k).className='pl'+(!end&&q&&q.o===o?' now':'');
+  const br=p.b&&!hide?(p.used||k===0&&cover<0||end||p.b==='群青'&&0?B[p.b]:null):null;
+  $('p'+k).innerHTML=`<div class="jin s" style="${j?`border-left:8px solid ${JC[p.j]};padding-left:10px`:''}">${j?j.n:'尚未公開'}<small>${nameOf(o)}${j?`・${s.pact===o?'先手':'後手'}${p.aw?'・已覺醒':''}`:''}</small></div>
+<div><div class="life" aria-label="體力 ${p.life}">${Array.from({length:20},(_,i)=>`<i class="${i>=p.life?'no':i<10?'lo':''}"></i>`).join('')}<b>${p.life}</b></div>
+<div class="zs"><span>血 <b>${p.pool}</b></span><span>手牌 <b>${p.hand.length}</b></span><span>牌庫 <b>${p.deck.length}</b></span><button data-z="disc" data-o="${o}">棄牌 ${p.disc.length}</button><button data-z="kai" data-o="${o}">血廻 ${p.kai.length}</button></div></div>
+${j?`<div class="ab">手牌 ${BR.jv(p,'h')}・自傷 ${BR.jv(p,'w')}：${j.t[p.aw]}${p.rot?'（本輪已用）':''}・血継 ${BR.kmax(p)}<br>必殺技：${br?`${esc(br.n)}（血廻 ${br.c}）${br.t}${p.used?p.on?'・生效中':'・已使用':''}`:'未公開'}</div>`:''}`;
+  $('f'+k).innerHTML=`<span class="sum">攻擊<b>${BR.atk(s,o)}</b></span>`+p.field.map(i=>mini(i,`data-i="${i}"`)).join('')}
+ const isM=mine&&q.t==='main',opt=isM?q.opts:[],P=s.P[v];
+ $('mh').textContent=setup?'想起卡':`想起卡（付血取得）${isM?`　你有 ${P.pool} 血，剩 ${P.kei} 次血継`:''}`;
+ $('mk').innerHTML=setup?Object.keys(s.mk).map(c=>`<span class="card dimm" style="--c:${COL[c].h}"><span class="h"><span>${COL[c].n}</span><span>${COL[c].cost} 血</span></span><span class="n s">${J[c].f}</span></span>`).join(''):Object.keys(s.mk).map(c=>{const m=s.mk[c];if(!m.length)return'';const k=opt.findIndex(x=>x.a==='recall'&&x.c===c);return card(m.at(-1),k>=0?'can':'dimm',k>=0?`data-k="${k}"`:'disabled')}).join('');
+ $('hand').innerHTML=setup||cover>=0?'':P.hand.map(i=>{const k=opt.findIndex(x=>x.a==='play'&&x.i===i);return card(i,k>=0?'can':'',k>=0?`data-k="${k}"`:'disabled')}).join('')||'<span class="note">沒有手牌</span>';
+ $('hand').hidden=setup;
+ // 行動列
+ const A=$('act');A.className='act'+(mine?' me':'');let h='';
+ if(end){const w=win();h=`<p style="font-size:22px">${w===2?'平手':G.mode==='hot'?`${nameOf(w)}獲勝`:w===G.you?'你贏了':nameOf(w)+'獲勝'}<small>第 ${s.round} 輪結束</small></p><button class="go" data-x="again">再來一局</button>`}
+ else if(G.mode==='net'&&!G.joined)h='<p>等待對手加入<small>把房號告訴對手。</small></p>';
+ else if(!mine)h=`<p>${G.mode==='ai'?'電腦思考中…':`等待${nameOf(q.o)}`}</p>`;
+ else if(q.t==='main'){const b=[],w=P.on&&P.b==='蘇芳';opt.forEach((m,k)=>{if(m.a==='wound')b.push(`<button data-k="${k}">自傷${w?'（不受傷）':` ${BR.jv(P,'w')}`}：${J[P.j].t[P.aw]}</button>`);if(m.a==='up')b.push(`<button data-k="${k}">強化：${m.k==='桜流'?'斬撃＋赤血 → 桜流し':`${C[m.k].n} ×2 → ${C[C[m.k].up].n}`}</button>`);if(m.a==='br')b.push(`<button class="go" data-k="${k}">發動 ${B[P.b].n}</button>`);if(m.a==='end')b.push(`<button class="go" data-k="${k}">結束回合</button>`)});
+  if(P.hand.length>1)b.push('<button data-x="all">由左到右全部打出</button>');
+  h=`<p>輪到${G.mode==='hot'?nameOf(v):'你'}<small>${P.hand.length?'點手牌打出，點發亮的想起卡購買。':'手牌已打完，還能想起或結束回合。'}</small></p><div class="row">${b.join('')}</div>${!P.rot&&!w&&BR.jv(P,'w')>=P.life?'<p class="note">注意：現在自傷會讓體力歸零。</p>':''}`}
+ else if(q.t==='jinki')h=`<p>${q.msg}</p><div class="row">${q.opts.map((j,k)=>`<button class="card" style="--c:${JC[j]};width:210px" data-k="${k}"><span class="h"><span>${J[j].y} 年</span></span><span class="n s">${J[j].n}</span><span class="x">手牌 ${J[j].h.join('→')}・自傷 ${J[j].w.join('→')}・血継 ${J[j].k[0]}<br>自傷：${J[j].t[0]}<br>覺醒後：${J[j].t[1]}</span></button>`).join('')}</div>`;
+ else if(q.t==='bsel')h=`<p>${q.msg}</p><div class="row">${q.opts.map((b,k)=>`<button class="card" style="--c:${JC[P.j]};width:210px" data-k="${k}"><span class="h"><span>${{turn:'自己的回合',battle:'血戰開始時',clean:'清理階段',hurt:'受到傷害時'}[B[b].w]}</span><span>血廻 ${B[b].c}</span></span><span class="n s">${B[b].n}</span><span class="x">${B[b].t}</span></button>`).join('')}</div>`;
+ else if(q.t==='yn')h=`<p>${esc(q.msg)}</p><div class="row">${q.opts.map((t,k)=>`<button class="${k?'':'go'}" data-k="${k}">${t}</button>`).join('')}</div>`;
+ else if(q.t==='num')h=`<p>${esc(q.zero?'發動【雷霆】？付出幾張血廻，攻擊就加多少':q.msg)}</p><div class="row">${Array.from({length:q.max-q.min+1},(_,i)=>q.min+i).map(n=>`<button data-n="${n}">${q.zero&&n===9?'不發動':n}</button>`).join('')}</div>`;
+ else{const one=q.min===1&&q.max===1;h=`<p>${esc(q.msg)}</p><div class="lane">${q.ids.map((i,k)=>card(i,sel.includes(k)?'on':'can',`data-${one?'k':'s'}="${k}"`)).join('')}</div>${one?'':`<div class="row"><button class="go" data-x="ok" ${sel.length<q.min?'disabled':''}>${sel.length?`確定（${sel.length} 張）`:'不選'}</button></div>`}`}
+ if(!end&&s.last)h+=`<p class="note">上次血戰：${nameOf(v)} ${s.last.A[v]} 對 ${nameOf(v^1)} ${s.last.A[v^1]}</p>`;if(msg)h+=`<p class="note">${esc(msg)}</p>`;A.innerHTML=h;
+ // 紀錄
+ let r=-1;$('log').innerHTML=E.log.filter(x=>x[0]>0).slice(-120).map(([n,o,t])=>`${n!==r?(r=n,`<li class="r">第 ${n} 輪</li>`):''}<li class="o${o}">${o<0?'':nameOf(o)+'：'}${esc(t)}</li>`).join('');$('log').scrollTop=1e6;
+ $('undo').hidden=G.mode!=='ai';$('undo').disabled=!!busy||G.res>=0||!G.mine?.length&&!G.acts.length;$('res').disabled=end||!!busy||cover>=0||(G.mode==='net'&&!G.joined);
+ $('cover').hidden=cover<0;if(cover>=0){$('cover').innerHTML=`<span>請把裝置交給 ${nameOf(cover)}</span><button class="go" id="rdy">我是${nameOf(cover)}，開始</button>`;$('rdy').onclick=()=>{cover=-1;draw()}}
+ if(G.mode==='net')note()}
+const act=e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset;if(x.x==='again')return again();if(!can())return;
+ if(x.k!=null){autoP=0;return send([+x.k])}if(x.n!=null)return send([+x.n]);
+ if(x.s!=null){const k=+x.s;sel=sel.includes(k)?sel.filter(y=>y!==k):sel.length<E.q.max?[...sel,k]:E.q.max===1?[k]:sel;return draw()}
+ if(x.x==='ok')return send([...sel]);if(x.x==='all'){autoP=1;send([0])}};
+for(const i of['act','hand','mk'])$(i).onclick=act;
+const show=(t,l)=>{$('dlg').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><b>${t}</b><button id="cl">關閉</button></div><div class="row">${l.map(i=>card(i,'','disabled')).join('')||'沒有卡片'}</div>`;$('cl').onclick=()=>$('dlg').close();$('dlg').showModal()};
+$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+for(const i of['p0','p1'])$(i).onclick=e=>{const b=e.target.closest('[data-z]');if(b)show(`${nameOf(+b.dataset.o)}的${b.dataset.z==='kai'?'血廻':'棄牌'}`,E.s.P[+b.dataset.o][b.dataset.z])};
+for(const i of['f0','f1'])$(i).onclick=e=>{const b=e.target.closest('[data-i]');if(b)show('卡片說明',[+b.dataset.i])};
+$('undo').onclick=()=>{if(busy)return;tick++;autoP=0;let n=G.acts.length;while(n>0){n--;const g=BR.replay(G.seed,G.ext,G.acts.slice(0,n));if(g.q&&g.q.o===G.you)break}G.acts=G.acts.slice(0,n);sync();save();draw();ai()};
+let arm=0;$('res').onclick=()=>{if(!arm){arm=setTimeout(()=>{arm=0;$('res').textContent='投降'},3000);$('res').textContent='確定投降？';return}clearTimeout(arm);arm=0;$('res').textContent='投降';if(over())return;tick++;G.res=me();save();draw();if(G.mode==='net')push({res:G.res})};
+const again=()=>G.mode==='net'?push({seed:seed(),acts:[],res:-1,no:G.no+1}):start(G.mode,{lv:G.lv,ext:G.ext});
+const tab=m=>{for(const b of $('seg').children)b.setAttribute('aria-pressed',b.dataset.m===m);document.querySelectorAll('[data-f]').forEach(x=>x.hidden=x.dataset.f!==m)};
+$('seg').onclick=e=>e.target.dataset.m&&tab(e.target.dataset.m);$('gai').onclick=()=>start('ai');$('ghot').onclick=()=>start('hot');
+// ===== 連線：房間文件只存亂數種子與雙方的選擇 =====
+let p2p=false,nst='';const perm=()=>p2p?'請確認雙方的網路，以及建房的人還開著頁面。':'你需要這個頁面的互動權限。';
+function note(t){if(t){$('nn').textContent=t;return}const web=p2p&&/^http/.test(location.protocol);
+ $('nn').innerHTML=`房號 <span class="code"></span>${web?'<br><button id="inv">複製邀請連結</button>':''}${p2p?'<br><span id="nst"></span>':''}`;$('nn').querySelector('.code').textContent=G.room;if(p2p)$('nst').textContent=nst;
+ if(web)$('inv').onclick=async()=>{const u=location.href.split('#')[0]+'#room-'+G.room;try{await navigator.clipboard.writeText(u);$('inv').textContent='已複製'}catch{$('inv').textContent=u}}}
+function leave(){if(unsub){try{unsub()}catch{}unsub=null}}
+async function push(o){if(!db)return;try{await db.doc('br/'+G.room).update(o)}catch{msg='沒有送出，請再試一次。'+perm();if(last)take(last);else draw()}}
+function take(d){if(G?.mode!=='net'||!Number.isInteger(d.seed)||!Array.isArray(d.acts))return;last=d;const no=+d.no||0;if(no===G.no&&d.acts.length<G.acts.length&&!msg)return;
+ const grow=no===G.no&&d.seed===G.seed&&d.acts.length>=G.acts.length&&G.acts.every((a,i)=>a===d.acts[i]);
+ if(grow&&d.acts.length===G.acts.length&&G.joined===!!d.joined&&(d.res??-1)===G.res)return;
+ G.no=no;G.seed=d.seed;G.ext=d.ext?1:0;G.res=d.res===0||d.res===1?d.res:-1;G.joined=!!d.joined;
+ if(grow&&E)for(const a of d.acts.slice(G.acts.length))E.ans(String(a).split('.').filter(x=>x!=='').map(Number));
+ G.acts=d.acts.map(String);if(!grow||!E){sync();autoP=0}save();draw()}
+function enter(room,seatNo,d){tick++;busy=0;leave();last=null;msg='';cover=-1;autoP=0;E=null;G={mode:'net',room,you:seatNo,seed:-1,ext:0,acts:[],res:-1,no:-1,joined:false};store.set('seat.'+room,seatNo);take(d);
+ unsub=db.doc('br/'+room).onSnapshot(s=>{if(s.exists&&G.room===room)take(s.data())},()=>{msg='連線中斷，請用房號重新加入。';draw()})}
+$('mkr').onclick=async()=>{const K='ABCDEFGHJKMNPQRSTUVWXYZ23456789',room=Array.from({length:5},()=>K[Math.random()*K.length|0]).join(''),_=(nst='',note('建立房間中…')),d={seed:seed(),ext:+$('ext').value,acts:[],res:-1,joined:false,no:0,at:Date.now()};$('mkr').disabled=true;try{await db.doc('br/'+room).set(d);enter(room,0,d)}catch{note('建立失敗：'+perm())}$('mkr').disabled=false};
+$('jn').onclick=async()=>{const room=$('rc').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(room.length!==5)return note('請輸入 5 碼房號。');note('連線中…');nst='';
+ try{const s=await db.doc('br/'+room).get();if(!s.exists)return note('找不到這個房間。');const d=s.data(),m=store.get('seat.'+room);if(m===0||m===1)return enter(room,m,d);if(d.joined)return note('這個房間已經有兩位玩家。');await db.doc('br/'+room).update({joined:true});enter(room,1,{...d,joined:true})}catch{note('加入失敗：'+perm())}};
+$('rc').onkeydown=e=>{if(e.key==='Enter')$('jn').click()};$('mkr').disabled=$('jn').disabled=true;
+(async()=>{await 0;if(window.claude?.use){try{db=await window.claude.use('db')}catch{}if(!db)return note('目前無法連線。請登入 Claude 後在 claude.ai 上開啟這個頁面。')}
+ else{if(!window.Peer||!window.RTCPeerConnection)return note('這個瀏覽器不支援連線對戰。');p2p=true;db=PeerNet;PeerNet.status=t=>{nst=t;if($('nst'))$('nst').textContent=t}}
+$('mkr').disabled=$('jn').disabled=false;
+ if(G?.mode==='net'){const g=G;try{const s=await db.doc('br/'+g.room).get();if(s.exists&&G===g)enter(g.room,g.you,s.data())}catch{}}else note(p2p?'建立房間後把 5 碼房號給對手。對戰中雙方都要開著頁面。':'建立房間後把 5 碼房號給對手。對手也要能開啟這個頁面。');
+ const h=/^#room-([A-Z0-9]{5})$/i.exec(location.hash);if(p2p&&h&&!(G?.mode==='net'&&G.room===h[1].toUpperCase())){tab('net');$('rc').value=h[1].toUpperCase();$('jn').click()}})();
+// ===== 卡表 =====
+$('rj').innerHTML=Object.keys(J).map(k=>{const j=J[k];return`<div style="--c:${JC[k]}"><b class="s">${j.n}</b>（${j.f}，${j.y} 年${j.ext?'，擴充':''}）<br>手牌 ${j.h.join('→')}・自傷 ${j.w.join('→')}・血継 ${j.k[0]}<br>自傷：${j.t[0]}<br>覺醒後：${j.t[1]}<br>${j.b.map(b=>`<b style="font-size:15px">${B[b].n}</b>（血廻 ${B[b].c}，${{turn:'自己回合',battle:'血戰開始',clean:'清理階段',hurt:'受傷時'}[B[b].w]}）${B[b].t}`).join('<br>')}</div>`}).join('');
+$('rt').innerHTML=Object.values(C).map(d=>`<div style="--c:${cc(d)}"><b class="s">${d.n}</b>${d.c?`${COL[d.c].n}・${d.cost} 血・${'桜藍'.includes(d.c)?'擴充・':''}`:''}${d.a&&!/攻擊/.test(d.t)?`攻擊 ${d.a}・`:''}${d.t}</div>`).join('');
+const g=store.get('game');let okk=0;if(g&&['ai','hot','net'].includes(g.mode)&&Array.isArray(g.acts)&&Number.isInteger(g.seed)){try{G=g;sync();if(g.mode==='hot'&&!over()){seat=E.q.o;cover=seat}tab(g.mode);$('ext').value=g.ext?1:0;draw();ai();okk=1}catch{}}if(!okk){tab('ai');start('ai')}
+}
+</script></body></html>

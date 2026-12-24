@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>忍尾將棋模擬器</title>
+<meta name="claude:search" content="忍尾將棋（忍尾将棋 / Shinobi Shogi）的非官方線上模擬器。收錄基本、光芒一閃、奇策妙計、神機縱橫四套駒。在 3×4 棋盤上與電腦、同機玩家或連線對手對弈，忍者駒可以伏面放置隱藏身分，先討取對方的姫者獲勝。月夜紫色背景，附走法表、棋譜與終局回放。類似動物將棋的蓋牌小將棋。">
+<style>
+:root{color-scheme:dark;--bg:#2b1436;--deep:#1c0c25;--panel:#3a1e48;--line:#6b4480;--ink:#fbeef6;--dim:#d3b5d8;--moon:#ffd3dc;--red:#f0483e;--p0:#f0483e;--p1:#2fb5b0;--tile:#fff6f4;--tink:#2b1436;--s:min(27vw,112px)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,.k{font-family:"Yuji Syuku","Noto Serif TC","PMingLiU",serif;font-weight:400}
+h2{font-size:26px;line-height:1.2;margin:0 0 12px}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:6px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer}
+button:hover:not(:disabled){background:#4d2b5d}button:disabled{opacity:.45;cursor:default}
+button.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}button.go:hover:not(:disabled){background:#d2372e}
+:focus-visible{outline:3px solid var(--moon);outline-offset:2px}
+.w{max-width:1120px;margin:auto;padding:0 16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+</head><body>
+<style>
+.stage{position:relative;padding:18px 0 36px;overflow:hidden}
+.sky{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.stage .w{position:relative;z-index:1}
+header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:36px;line-height:1.05;margin:0}header span{color:var(--dim);font-size:14px}
+.play{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:start}
+.table{width:calc(var(--s)*3 + 36px);position:relative}
+.board{display:grid;grid-template-columns:repeat(3,var(--s));gap:4px;padding:10px;background:#120718;border:2px solid var(--moon);border-radius:12px;box-shadow:0 18px 40px #0008;width:max-content}
+.c{width:var(--s);height:var(--s);min-height:0;padding:0;border:0;border-radius:6px;background:#4a2a5a;position:relative}
+.c:hover:not(:disabled){background:#5b366d}.c:disabled{opacity:1}
+.c.last{background:#8d5a86}
+.c.to::after{content:"";position:absolute;inset:0;border:4px solid var(--moon);border-radius:6px;background:#ffd3dc44;z-index:3}
+.c.sel .t{transform:translateY(-4px);box-shadow:0 0 0 4px var(--moon),0 8px 14px #0009}
+.t{position:absolute;inset:6%;border-radius:8px;background:var(--tile);color:var(--tink);border:4px solid var(--o);box-shadow:0 3px 0 #0007;transition:transform .15s,box-shadow .15s;display:block}
+.t>i{position:absolute;inset:0;font-style:normal;display:block}
+.t svg{position:absolute;inset:8%;width:84%;height:84%}
+.t .k{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--z,var(--s))*.44);line-height:1}
+.t.dn{background:#3b2a3f;color:#ffe9f1}
+.t.dn .k{font-size:calc(var(--z,var(--s))*.3);opacity:.95}
+.d{position:absolute;width:13%;height:13%;border-radius:50%;background:#e02a2a;box-shadow:inset 0 0 0 1px #7c0f0f,0 0 0 1px #fff8;transform:translate(-50%,-50%)}
+.d.k2{border-radius:2px;transform:translate(-50%,-50%) rotate(45deg);width:12%;height:12%}.d.k3{background:#1f9d45;box-shadow:inset 0 0 0 1px #0b5522,0 0 0 1px #fff8}.d.k4{background:linear-gradient(90deg,#e02a2a 50%,#1f9d45 50%)}
+.tag{position:absolute;left:0;right:0;top:75%;text-align:center;font-size:calc(var(--z,var(--s))*.115);line-height:1;font-weight:700;color:#6d2a86}.mini .tag{display:none}
+.cz{position:absolute;right:-7%;top:-7%;width:30%;height:30%;border-radius:50%;background:#7a2fb0;color:#fff;display:grid;place-items:center;font-size:calc(var(--z,var(--s))*.16);line-height:1;border:2px solid #fff;z-index:2}
+.t.flip>i{transform:rotate(180deg)}.t.cu>i{transform:rotate(180deg)}.t.flip.cu>i{transform:none}
+.kinds .c:hover,.mini .c:hover{background:none!important}.t:has(.tag) .k{top:-8%;height:100%}
+.new .t{animation:pop .3s}@keyframes pop{from{transform:scale(1.25);opacity:.3}}
+.hand{display:flex;align-items:center;gap:8px;min-height:74px;margin:6px 0;--z:62px;flex-wrap:wrap}
+.hand b{font-weight:700;font-size:14px;width:62px;line-height:1.35}.hand b small{display:block;font-weight:400;color:var(--dim);font-size:13px}
+.hand .c{width:62px;height:62px;background:none}
+.hand .t{border-width:3px}
+.ask{position:absolute;inset:auto 0 0;z-index:9;background:var(--deep);border:2px solid var(--moon);border-radius:12px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;box-shadow:0 12px 40px #000a}.ask button{flex:1 1 auto;padding:6px 10px}
+.ask p{margin:0;width:100%}
+.cover{position:absolute;inset:0;z-index:12;background:#1c0c25ee;border-radius:12px;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:20px}
+.cover p{margin:0;font-size:20px}
+.st{font-size:20px;font-weight:700;line-height:1.35;min-height:54px;margin:0}
+.st small{display:block;font-size:14px;font-weight:400;color:var(--dim)}
+.st .al{color:#ff9d93}
+.box{background:var(--panel);border-radius:12px;padding:14px 16px;margin-top:12px}
+.box h3{margin:0 0 8px;font-size:16px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:12px}
+.seg button{padding:6px 4px}.seg [aria-pressed=true]{background:var(--moon);color:var(--tink);border-color:var(--moon);font-weight:700}
+select,input{min-height:44px;background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:16px}
+input[type=text]{width:118px;text-transform:uppercase}
+input[type=range]{flex:1;accent-color:var(--red);padding:0;border:0;background:none}
+.mini{display:flex;gap:6px;flex-wrap:wrap;--z:46px}.mini .c{width:46px;height:46px;background:none}.mini .t{border-width:2px}
+.note{font-size:14px;color:var(--dim);margin:8px 0 0}
+.log{max-height:150px;overflow:auto;margin:0;padding:0 0 0 2.2em;font-size:15px}
+.code{font-size:28px;font-weight:700;letter-spacing:.12em;color:var(--moon)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.two .box{margin-top:12px}
+@media(max-width:820px){.play{grid-template-columns:minmax(0,1fr);gap:12px}.table{margin:auto}.two{grid-template-columns:minmax(0,1fr);gap:0}h1{font-size:32px}}
+</style>
+<main class="stage">
+<svg class="sky" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<circle cx="980" cy="170" r="150" fill="#ffd3dc" opacity=".22"/><circle cx="980" cy="170" r="118" fill="#ffd3dc" opacity=".35"/>
+<path d="M0 560Q180 430 360 540T720 500T1200 520V800H0Z" fill="#3f1f50"/><path d="M0 660Q240 560 500 650T1200 610V800H0Z" fill="#211029"/>
+<g fill="none" stroke="#7d4a86" stroke-width="3"><path d="M60 800Q70 700 110 650M95 800Q100 720 85 670M1090 800Q1100 700 1060 640M1130 800Q1135 710 1165 660"/></g>
+<g fill="#b9799f"><ellipse cx="116" cy="638" rx="9" ry="30" transform="rotate(24 116 638)"/><ellipse cx="82" cy="655" rx="8" ry="26" transform="rotate(-14 82 655)"/><ellipse cx="1054" cy="626" rx="9" ry="30" transform="rotate(-24 1054 626)"/><ellipse cx="1171" cy="646" rx="8" ry="26" transform="rotate(20 1171 646)"/></g>
+</svg>
+<div class="w">
+<header><h1>忍尾將棋</h1><span>非官方模擬器，原作：遊陽ゲームズ</span></header>
+<div class="play">
+<div class="table"><div class="hand" id="h1"></div><div class="board" id="board"></div><div class="hand" id="h0"></div>
+<div class="ask" id="ask" hidden></div><div class="cover" id="cover" hidden></div></div>
+<div>
+<p class="st" id="st" aria-live="polite"></p>
+<div class="row"><button id="undo">悔棋</button><button id="res">投降</button><button id="again" class="go" hidden>再來一局</button></div>
+<div class="row" id="rep" hidden><button id="pv" aria-label="上一手">‹</button><input type="range" id="sl" min="0" aria-label="回放"><button id="nx" aria-label="下一手">›</button></div>
+<div class="box"><h3>開新局</h3>
+<div class="seg" id="seg"><button data-m="ai">對電腦</button><button data-m="hot">同機雙人</button><button data-m="net">連線對戰</button></div>
+<div class="row" style="margin-bottom:8px"><select id="set" aria-label="使用的駒"></select></div>
+<div class="row" data-f="ai"><select id="lv" aria-label="電腦強度"><option value="1">電腦：入門</option><option value="2" selected>電腦：普通</option><option value="3">電腦：高手</option></select><select id="sd" aria-label="先後手"><option value="r">隨機先後</option><option value="0">我先手</option><option value="1">我後手</option></select><button class="go" id="gai">開始</button></div>
+<div class="row" data-f="hot" hidden><button class="go" id="ghot">開始</button><span class="note" style="margin:0">換手時會遮住盤面，避免看到對方的伏駒。</span></div>
+<div data-f="net" hidden><div class="row"><button class="go" id="mk">建立房間</button><input type="text" id="rc" maxlength="5" placeholder="房號" aria-label="房號" autocomplete="off"><button id="jn">加入</button></div><p class="note" id="nn">連線功能載入中…</p></div>
+</div>
+<div class="two"><div class="box"><h3 id="mt">對手的暗駒可能是</h3><div class="mini" id="may"></div><p class="note" id="rm"></p></div>
+<div class="box"><h3 id="lt">棋譜</h3><ol class="log" id="log" tabindex="0"></ol></div></div>
+</div></div></div></main>
+<style>
+.rules{background:var(--moon);color:var(--tink);padding:40px 0 48px}
+.rules h3 small{font-weight:400;font-size:14px;margin-left:10px}.rules>div>div>h3{font-size:19px;margin:18px 0 8px}.lg{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0;font-size:15px}.lg span{display:flex;align-items:center;gap:8px}.lg .d{position:static;transform:none;width:14px;height:14px;flex:none}.lg .d.k2{transform:rotate(45deg)}
+.kinds{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:14px;--z:96px;margin-bottom:20px}
+.kinds .c{width:100%;height:auto;aspect-ratio:1;background:none}.kinds p{margin:4px 0 0;font-size:14px;line-height:1.45}
+.txt{margin-top:28px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}.txt h3{margin:0 0 6px;font-size:18px}.txt ul{margin:0;padding-left:1.2em}
+@media(max-width:900px){.kinds{grid-template-columns:repeat(4,minmax(0,1fr));--z:78px}.txt{grid-template-columns:minmax(0,1fr);gap:18px}}
+</style>
+<section class="rules"><div class="w"><h2>四套駒的走法</h2>
+<p class="lg"><span><i class="d"></i>走一格</span><span><i class="d k2"></i>直進不限格數，可越過己方，不能越過對方</span><span><i class="d k3"></i>走一格或與己方駒交換，不能討取</span><span><i class="d k4"></i>走一格、討取或交換</span></p>
+<div id="kinds"></div>
+<div class="txt"><div><h3>準備</h3><ul><li>每局使用一套 7 枚忍者駒，洗勻後 1 枚除外，雙方各拿 3 枚。</li><li>只有後手能看除外的那一枚。</li><li>先手的第一手只能把駒放在自己的姫周圍一格。</li></ul></div>
+<div><h3>每手選一件事</h3><ul><li>把一枚持駒放到任何空格，正面或伏面都可以。</li><li>移動盤上一枚駒。走到對方的駒上就討取，變成自己的持駒。</li><li>伏駒可以保持伏面前進一格，或翻開後照正面的走法移動。翻開後一定要移動。</li></ul></div>
+<div><h3>勝負</h3><ul><li>討取對方的姫就贏。</li><li>剛翻開的駒，那一手不能討取姫；保持伏面前進則可以。</li><li>同一局面第三次出現（千日手）算和局。</li></ul></div>
+<div><h3>潛伏與轉禍</h3><ul><li>標有「潛伏」的駒只能伏面放置。</li><li>正面放置標有「轉禍」的駒時，必須先把另一枚己方正面駒翻回伏面；沒有可翻的就只能伏面放。</li></ul></div>
+<div><h3>特殊能力</h3><ul><li>双：己方兩枚正面的双上下或左右相鄰時，都能走八個方向。</li><li>呪：由伏面翻開時，可以詛咒盤上一枚駒。該駒正面的走法旋轉 180 度，直到離開盤面。</li><li>斥：以正面出現時，可以翻開對方一枚伏駒。</li></ul></div>
+<div><h3>本模擬器的判定</h3><ul><li>資料沒寫明的部分這樣處理：呪與斥的能力可以不用，並在移動前生效；詛咒標記最多同時 2 個；斥在盤上翻開時也能發動；轉禍只在放置時需要。</li><li>被轉禍翻回伏面的駒，對手仍會看到字樣，因為身分已經公開。</li></ul></div></div></div></section>
+<script src="engine.js"></script>
+<script src="vendor/peerjs.min.js"></script>
+<script>window.PEER_NET={prefix:'shinobishogi-sim-',keys:['deal','acts','res','no','swap','joined']}</script>
+<script src="net.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),A='http://www.w3.org/2000/svg';
+const ICON={爪:'<path d="M16 8Q30 28 18 54M30 6Q44 28 32 56M44 8Q58 28 46 54"/>',刀:'<path d="M50 6Q34 30 16 46M10 40l12 12M14 48l-8 8"/>',鎌:'<path d="M14 56L34 16M34 16Q52 12 54 34Q46 20 32 22M14 56q10-6 16 0t16 0"/>',手:'<path d="M30 4l7 19 19 7-19 7-7 19-7-19-19-7 19-7z"/><circle cx="30" cy="30" r="4"/>',苦:'<path d="M30 4l9 24-9 8-9-8zM30 36v12"/><circle cx="30" cy="52" r="5"/>',双:'<path d="M10 8l30 38M50 8L20 46M34 50l10-8M26 50l-10-8"/>',姫:'<path d="M30 52L6 24Q30 2 54 24zM30 52L20 14M30 52L40 14M30 52V10"/>',銃:'<path d="M6 24h40l8 6M20 26l-6 18M30 26v10M46 16v8"/>',弓:'<path d="M18 6Q54 30 18 54M18 6V54M8 30h42M42 22l8 8-8 8"/>',吹:'<path d="M10 50L46 14M14 54L50 18M46 14l4 4M44 34l10 6M36 44l6 10"/>',呪:'<circle cx="30" cy="30" r="22"/><path d="M30 8L43 48 9 23H51L17 48z"/>',鉤:'<path d="M44 6V34Q44 54 28 54T14 38l-6 6M14 38l8 6"/>',扇:'<path d="M30 50L4 26Q30 0 56 26zM30 50L18 14M30 50L42 14"/>',斬:'<path d="M12 50L20 26 46 6 52 18 26 44zM12 50l-6 4"/>',斥:'<path d="M6 30Q30 6 54 30Q30 54 6 30z"/><circle cx="30" cy="30" r="8"/>',傘:'<path d="M6 32Q30-6 54 32zM30 12V48Q30 56 22 54"/>',薙:'<path d="M8 54L36 22M36 22Q34 6 52 6Q50 22 36 22"/>',槍:'<path d="M8 52L40 20M34 14L54 6 46 26z"/>',伏:'<path d="M30 56V30M30 46Q8 44 8 28l8 2L14 14l10 8 6-16 6 16 10-8-2 16 8-2Q52 44 30 46z"/>'};
+ICON.刀禍=ICON.刀;ICON.銃禍=ICON.銃;const nm=t=>t[0];
+const dots=t=>E.D[t].map(([x,y,k])=>`<span class="d k${k}" style="left:${50+x*43}%;top:${50+y*43}%"></span>`).join('');
+// 駒面：t 種類，o 持有者，up 正面，fl 倒置，peek 自己看得到的伏駒，cu 詛咒標記
+const tile=(t,o,up,fl,peek,cu)=>`<span class="t ${up?'':'dn'} ${fl?'flip':''} ${up&&cu?'cu':''}" style="--o:var(--p${o})"><i><svg viewBox="0 0 60 60" fill="none" stroke="${up?(o?'#2fb5b0':'#f0483e'):'#a583ad'}" stroke-opacity="${up?.38:peek?.35:.9}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${ICON[up?t:'伏']}</svg><span class="k">${up||peek?nm(t):''}</span>${dots(up?t:'伏')}${up&&(E.HIDE[t]||E.COST[t])?`<span class="tag">${E.HIDE[t]?'潛伏':'轉禍'}</span>`:''}</i>${cu?'<span class="cz">呪</span>':''}</span>`;
+const P=['先手','後手'],ROW='一二三四',pos=q=>(3-q%3)+ROW[q/3|0];
+let G=null,S=null,sel=null,cover=false,cur=null,busy=0,db=null,unsub=null,msg='';
+const store={get(k){try{return JSON.parse(localStorage.getItem('shinobio.'+k))}catch{return null}},set(k,v){try{localStorage.setItem('shinobio.'+k,JSON.stringify(v))}catch{}}};
+const deal=()=>{const a=[0,1,2,3,4,5,6];for(let i=7;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const over=()=>S.win>=0||S.draw||G.res>=0||!E.gen(S).length;
+const winner=()=>G.res>=0?G.res^1:S.win>=0?S.win:S.draw?-1:S.turn^1;
+const me=()=>G.mode==='hot'?S.turn:G.you;
+const canMove=()=>!over()&&!cover&&!busy&&(G.mode==='hot'||(S.turn===G.you&&(G.mode!=='net'||G.joined)));
+const save=()=>store.set('game',G);
+const T=p=>S.T[p],two=()=>S.T[6]==='双'&&sel===6&&S.sq[5]<0&&S.sq[6]<0;
+const sync=()=>{G.set=E.SETS[G.set]?+G.set:0;S=E.run(G.deal,G.acts,G.set);sel=null;$('ask').hidden=true};
+function start(mode,you,lv,set=+$('set').value){busy++;busy=0;tick++;leave();G={mode,you,lv,set,deal:deal(),acts:[],res:-1};cur=null;cover=false;msg='';sync();save();draw();ai()}
+let tick=0;
+async function ai(){if(G.mode!=='ai'||over()||S.turn===G.you)return;const id=++tick;busy=1;draw();await new Promise(r=>setTimeout(r,450));const m=await E.think(S,G.lv);if(id!==tick)return;busy=0;put(m)}
+function put(m){G.acts.push(m.join('-'));sync();cur=null;if(G.mode==='hot'&&!over())cover=true;save();draw();
+ if(G.mode==='net')push({acts:G.acts});else ai()}
+// ===== 畫面 =====
+function draw(){
+ const end=over(),V=end&&cur!=null?E.run(G.deal,G.acts.slice(0,cur),G.set):S,v=end?2:cover?-1:me(),bot=G.mode==='hot'?(end?0:cover?S.turn^1:S.turn):G.you;
+ const know=p=>v===2||V.own[p]===v||V.up[p]||V.kn[p];
+ const mv=canMove()?E.gen(S):[],to=sel==null?[]:mv.filter(m=>m[0]===sel||(m[0]===5&&two())).map(m=>m[1]);
+ const L=V.hist[V.hist.length-1];
+ $('board').innerHTML=Array.from({length:12},(_,i)=>{const q=bot?11-i:i,p=V.b[q],mine=canMove()&&p>=0&&S.own[p]===S.turn,t=to.includes(q);
+  const lab=pos(q)+(p<0?' 空格':' '+P[V.own[p]]+(know(p)?nm(T(p)):'')+(V.up[p]?'':'伏駒')+(V.cur[p]?'，被詛咒':''));
+  return`<button class="c ${L&&(L.m[1]===q||L.from===q)?'last':''} ${L&&L.m[1]===q?'new':''} ${t?'to':''} ${p>=0&&p===sel?'sel':''}" data-q="${q}" aria-label="${lab}" ${mine||t?'':'disabled'}>${p<0?'':tile(T(p),V.own[p],V.up[p],V.own[p]!==bot,know(p),V.cur[p])}</button>`}).join('');
+ for(const s of[0,1]){const o=s?bot^1:bot,hs=[];for(let p=0;p<7;p++)if(V.own[p]===o&&V.sq[p]<0)hs.push(p);
+  const who=G.mode==='ai'?(o===G.you?'你':'電腦'):G.mode==='net'?(o===G.you?'你':'對手'):'';
+  // 對手的持駒一律以固定外觀顯示，不把駒號寫進頁面
+  $('h'+s).innerHTML=`<b style="color:${o?'#6fe0da':'#ff9d93'}">${P[o]}<small>${who||'持駒'}</small></b>`+hs.map(p=>{const k=v===2||o===v;return`<button class="c ${sel===p?'sel':''}" ${k?`data-p="${p}"`:''} aria-label="${k?'持駒 '+nm(T(p)):'未知持駒'}" ${canMove()&&o===S.turn?'':'disabled'}>${tile(T(p),o,k,s,k)}</button>`}).join('')}
+ // 狀態
+ let h='',sub='';
+ if(end){const w=winner();h=w<0?'千日手，和局':G.mode==='hot'?P[w]+'獲勝':w===G.you?'你贏了':G.mode==='ai'?'電腦獲勝':'對手獲勝';sub=G.res>=0?P[G.res]+'投降':S.win>=0?'姫被討取了。所有伏駒已翻開，可以拉動下方回放。':''}
+ else if(G.mode==='net'&&!G.joined){h='等待對手加入';sub='把房號告訴對手。'}
+ else{h=busy?'電腦思考中…':G.mode==='hot'?'輪到'+P[S.turn]:S.turn===G.you?'輪到你':'等待對手下棋';
+  sub=sel!=null?'選擇發亮的格子':canMove()?(S.ply?'點持駒來放置，或點盤上的駒來移動。':'第一手只能放在自己的姫周圍，或移動姫。'):''}
+ $('st').textContent=h;const sm=document.createElement('small');sm.textContent=msg||sub;$('st').append(sm);
+ if(!end&&!cover&&canMove()){const o={...S,turn:S.turn^1},K=S.turn?8:7;if(E.gen(o).some(m=>S.b[m[1]]===K)){const a=document.createElement('small');a.className='al';a.textContent='注意：你的姫正被瞄準！';$('st').append(a)}}
+ $('undo').hidden=G.mode==='net';$('undo').disabled=!!busy||G.res>=0||G.acts.length<(G.mode==='ai'?(G.you?2:1):1);$('res').disabled=end||!!busy||cover||(G.mode==='net'&&!G.joined);$('again').hidden=!end;
+ $('rep').hidden=!end||!G.acts.length;$('sl').max=S.n;$('sl').value=cur??S.n;
+ // 推理資訊
+ const vv=v===2||v<0?-1:v,un=[];if(vv>=0)for(let p=0;p<7;p++)if((S.own[p]===(vv^1)&&!S.up[p]&&!S.kn[p])||(p===S.rem&&vv===0))un.push(p);
+ un.sort((a,b)=>a-b);$('mt').textContent=end?'除外的駒':'對手的暗駒可能是';
+ $('may').innerHTML=(end?[S.rem]:un).map(p=>`<span class="c">${tile(T(p),end?0:vv^1,1,0,1)}</span>`).join('');
+ $('rm').textContent=end?'':vv===0?'其中一枚是除外駒，不在場上。':vv===1?'除外的駒是「'+nm(T(S.rem))+'」，只有你知道。':'換手後顯示。';
+ $('log').innerHTML=S.hist.map((x,i)=>{const p=x.m[0],k=end||x.up||x.kn||(vv>=0&&x.o===vv);return`<li>${x.o?'△':'▲'}${k?nm(T(p)):'伏'}${pos(x.m[1])}${x.from<0?(x.up?' 放':' 伏放'):x.hid&&x.up?' 翻開':x.up?'':' 伏進'}${x.cap>=0?'，取'+nm(T(x.cap)):''}${x.sw>=0?'，交換':''}${x.m[3]<9?'，轉禍翻伏'+nm(T(x.m[3])):''}${x.m[4]<9?(T(p)==='呪'?'，詛咒'+pos(x.gq):'，揭露'+pos(x.gq)+nm(T(x.m[4]))):''}</li>`}).join('');
+ $('lt').textContent='棋譜（'+E.SETS[G.set].n+'）';$('log').scrollTop=1e6;
+ $('cover').hidden=!cover;if(cover){$('cover').innerHTML=`<p>請把裝置交給<b>${P[S.turn]}</b></p><button class="go" id="rdy">我是${P[S.turn]}，開始</button>`;$('rdy').onclick=()=>{cover=false;draw()}}
+ const c=G.mode==='net';if(c)netNote();
+}
+// 有多種著手時逐項詢問：正反面 → 轉禍代價 → 能力對象
+function pick(q){const w=two(),ms=E.gen(S).filter(m=>m[1]===q&&(m[0]===sel||(w&&m[0]===5))).map(m=>[sel,...m.slice(1)]);if(ms.length)step(ms,2,q)}
+function step(ms,k,q){while(k<5&&new Set(ms.map(m=>m[k])).size===1)k++;if(k>4)return put(ms[0]);
+ const t=T(sel),n=nm(t),drop=S.sq[sel]<0,vs=[...new Set(ms.map(m=>m[k]))];if(k===2)vs.sort((a,b)=>b-a);
+ const lab=v=>k===2?(drop?(v?`正面放「${n}」`:'伏面放'):(v?`翻開成「${n}」再走`:'保持伏面前進')):k===3?`${pos(S.sq[v])} 的「${nm(T(v))}」`:v>8?'不使用能力':`${pos(S.sq[v])} ${P[S.own[v]]}${S.own[v]===S.turn||S.up[v]||S.kn[v]?nm(T(v)):''}${S.up[v]?'':'伏駒'}${v===sel?'（自己）':''}`;
+ const head=k===2?`${drop?'放到':'移到'} ${pos(q)}`:k===3?'轉禍：選一枚己方正面駒翻回伏面':t==='呪'?'呪的能力：選一枚駒旋轉 180 度':'斥的能力：選一枚對方伏駒翻開';
+ $('ask').innerHTML=`<p>${head}</p>`+vs.map((v,i)=>`<button class="${i?'':'go'}" data-i="${i}">${lab(v)}</button>`).join('')+'<button data-i="x">取消</button>';
+ $('ask').hidden=false;$('ask').onclick=e=>{const i=e.target.dataset?.i;if(i==null)return;$('ask').hidden=true;if(i!=='x'&&canMove())step(ms.filter(m=>m[k]===vs[i]),k+1,q)};$('ask').querySelector('button').focus()}
+$('board').onclick=e=>{const c=e.target.closest('.c');if(!c||!canMove())return;const q=+c.dataset.q,p=S.b[q];$('ask').hidden=true;
+ if(c.classList.contains('to'))return pick(q);if(p>=0&&S.own[p]===S.turn){sel=sel===p?null:p;msg='';draw()}};
+for(const i of['h0','h1'])$(i).onclick=e=>{const c=e.target.closest('[data-p]');if(!c||!canMove())return;const p=+c.dataset.p;if(S.own[p]!==S.turn)return;$('ask').hidden=true;sel=sel===p?null:p;msg='';draw()};
+$('undo').onclick=()=>{if(busy)return;tick++;if(G.mode==='ai'){do G.acts.pop();while(G.acts.length&&G.acts.length%2!==G.you)}else{G.acts.pop();cover=G.mode==='hot'}cur=null;sync();save();draw();ai()};
+let arm=0;$('res').onclick=()=>{if(!arm){arm=setTimeout(()=>{arm=0;$('res').textContent='投降'},3000);$('res').textContent='確定投降？';return}clearTimeout(arm);arm=0;$('res').textContent='投降';if(over())return;G.res=me();sync();save();draw();if(G.mode==='net')push({res:G.res})};
+$('again').onclick=()=>{if(G.mode==='net')push({deal:deal(),acts:[],res:-1,swap:G.swap^1,no:G.no+1});else start(G.mode,G.mode==='ai'?G.you^1:0,G.lv,G.set)};
+const seek=n=>{cur=Math.max(0,Math.min(S.n,n));draw()};$('sl').oninput=()=>seek(+$('sl').value);$('pv').onclick=()=>seek((cur??S.n)-1);$('nx').onclick=()=>seek((cur??S.n)+1);
+const tab=m=>{for(const b of $('seg').children)b.setAttribute('aria-pressed',b.dataset.m===m);document.querySelectorAll('[data-f]').forEach(x=>x.hidden=x.dataset.f!==m)};
+$('seg').onclick=e=>e.target.dataset.m&&tab(e.target.dataset.m);
+$('gai').onclick=()=>start('ai',$('sd').value==='r'?Math.random()*2|0:+$('sd').value,+$('lv').value);$('ghot').onclick=()=>start('hot',0);
+// ===== 連線：每個房間一份文件，存發牌與著手 =====
+const okDeal=d=>Array.isArray(d)&&d.length===7&&[...d].sort().join('')==='0123456';
+let p2p=false,nst='';const perm=()=>p2p?'請確認雙方的網路，以及建房的人還開著頁面。':'你需要這個頁面的互動權限。';
+function netNote(t){if(t){$('nn').textContent=t;return}if(G?.mode!=='net')return;const web=p2p&&/^http/.test(location.protocol);
+ $('nn').innerHTML=`房號 <span class="code"></span>${web?'<br><button id="inv">複製邀請連結</button>':''}${p2p?'<br><span id="nst"></span>':''}`;$('nn').querySelector('.code').textContent=G.room;if(p2p)$('nst').textContent=nst;
+ if(web)$('inv').onclick=async()=>{const u=location.href.split('#')[0]+'#room-'+G.room;try{await navigator.clipboard.writeText(u);$('inv').textContent='已複製'}catch{$('inv').textContent=u}}}
+function leave(){if(unsub){try{unsub()}catch{}unsub=null}}
+let last=null;
+async function push(o){if(!db)return;try{await db.doc('games/'+G.room).update(o)}catch(e){msg='沒有送出，請再試一次。'+perm();if(last)take(last);else draw()}}
+function take(d,force){if(!G||G.mode!=='net'||!okDeal(d.deal)||!Array.isArray(d.acts))return;last=d;const no=+d.no||0;
+ if(!force&&no===G.no&&d.acts.length<G.acts.length&&!msg)return;
+ if(no!==G.no||d.acts.length!==G.acts.length)cur=null;
+ G.no=no;G.swap=d.swap?1:0;G.you=(G.seat+G.swap)%2;G.set=[0,1,2,3].includes(d.set)?d.set:0;G.deal=[...d.deal].map(Number);G.acts=d.acts.map(String);G.res=d.res===0||d.res===1?d.res:-1;G.joined=!!d.joined;const k=sel;sync();if(k!=null&&canMove()&&S.own[k]===S.turn)sel=k;save();draw()}
+function enter(room,seat,d){tick++;busy=0;leave();last=null;msg='';cover=false;G={mode:'net',room,seat,you:0,deal:d.deal,acts:[],res:-1,no:-1,swap:0,joined:false};store.set('seat.'+room,seat);take(d,true);
+ unsub=db.doc('games/'+room).onSnapshot(s=>{if(s.exists&&G.room===room)take(s.data())},()=>{msg='連線中斷，請重新加入房間。';draw()})}
+$('mk').onclick=async()=>{if(!db)return;const C='ABCDEFGHJKMNPQRSTUVWXYZ23456789',room=Array.from({length:5},()=>C[Math.random()*C.length|0]).join(''),d={set:+$('set').value,deal:deal(),acts:[],res:-1,joined:false,swap:Math.random()*2|0,no:0,at:Date.now()};
+ $('mk').disabled=true;nst='';netNote('建立房間中…');try{await db.doc('games/'+room).set(d);enter(room,0,d)}catch{netNote('建立失敗：'+perm())}$('mk').disabled=false};
+$('jn').onclick=async()=>{const room=$('rc').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!db||room.length!==5)return netNote('請輸入 5 碼房號。');netNote('連線中…');nst='';
+ try{const s=await db.doc('games/'+room).get();if(!s.exists)return netNote('找不到這個房間。');const d=s.data(),mine=store.get('seat.'+room);
+  if(mine===0||mine===1)return enter(room,mine,d);if(d.joined)return netNote('這個房間已經有兩位玩家。');await db.doc('games/'+room).update({joined:true});enter(room,1,{...d,joined:true})}catch{netNote('加入失敗：'+perm())}};
+$('rc').onkeydown=e=>{if(e.key==='Enter')$('jn').click()};
+$('mk').disabled=$('jn').disabled=true;
+(async()=>{await 0;if(window.claude?.use){try{db=await window.claude.use('db')}catch{}if(!db)return netNote('目前無法連線。請登入 Claude 後在 claude.ai 上開啟這個頁面。')}
+ else{if(!window.Peer||!window.RTCPeerConnection)return netNote('這個瀏覽器不支援連線對戰。');p2p=true;db=PeerNet;PeerNet.status=t=>{nst=t;if($('nst'))$('nst').textContent=t}}
+
+ $('mk').disabled=$('jn').disabled=false;if(G?.mode==='net'){const g=G;try{const s=await db.doc('games/'+g.room).get();if(s.exists&&G===g)enter(g.room,g.seat,s.data())}catch{}}else netNote(p2p?'建立房間後把 5 碼房號給對手。對戰中雙方都要開著頁面。':'建立房間後把 5 碼房號給對手。對手也要能開啟這個頁面。');
+ const h=/^#room-([A-Z0-9]{5})$/i.exec(location.hash);if(p2p&&h&&!(G?.mode==='net'&&G.room===h[1].toUpperCase())){tab('net');$('rc').value=h[1].toUpperCase();$('jn').click()}})();
+// ===== 啟動 =====
+const TXT={姫:'八個方向',爪:'右側三格與左',刀:'前方三格與後',鎌:'左側三格與右',手:'四個斜向',苦:'前後左右',双:'前與兩斜後，兩枚相鄰變強',伏:'只能前進一格',銃:'向前與兩斜後直進',弓:'兩斜前與後直進',吹:'前一格，後方三向直進',呪:'翻開時可詛咒一枚駒',鉤:'兩斜前與後；兩斜後可交換',扇:'前；左右可走可交換',刀禍:'前方三格與後',斬:'前後一格，左右直進',銃禍:'向前直進，兩斜後一格',斥:'左右；翻到正面時可揭露伏駒',傘:'兩斜前一格，後直進',薙:'左斜前直進，右與後方',槍:'右斜前直進，左與後方'};
+const kind=t=>`<div><span class="c" style="display:block">${tile(t,0,t!=='伏',0,1)}</span><p><b>${nm(t)}</b>　${TXT[t]}</p></div>`;
+const SUB=['','以銃、弓、吹取代刀與兩枚双','以銃、呪、鉤、扇取代手、苦與兩枚双','全部換成新駒'];
+$('kinds').innerHTML=E.SETS.map((x,i)=>`<h3>${x.n}${SUB[i]?`<small>${SUB[i]}</small>`:''}</h3><div class="kinds">${(i?[]:['姫','伏']).concat([...new Set(x.t)]).map(kind).join('')}</div>`).join('');
+$('set').innerHTML=E.SETS.map((x,i)=>`<option value="${i}">使用的駒：${x.n}</option>`).join('');$('set').value=store.get('set')||0;$('set').onchange=()=>store.set('set',+$('set').value);
+const g=store.get('game');if(g&&okDeal(g.deal)&&Array.isArray(g.acts)&&['ai','hot','net'].includes(g.mode)){G=g;if(g.mode==='hot')cover=true;sync();if(over())cover=false;tab(g.mode);draw();ai()}else{tab('ai');start('ai',0,2)}
+}
+</script></body></html>
